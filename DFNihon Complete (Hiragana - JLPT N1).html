@@ -1,0 +1,1980 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DFNihon Complete — Latihan Menulis Hiragana, Katakana & Kanji JLPT N5–N1</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter untuk UI, Klee One & Noto Sans JP untuk karakter Jepang standar tulisan tangan -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Klee+One:wght@400;600&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            jp: ['"Klee One"', '"Noto Sans JP"', 'sans-serif'],
+            jpSans: ['"Noto Sans JP"', 'sans-serif'],
+          },
+          colors: {
+            sakura: {
+              50: '#fff1f2',
+              100: '#ffe4e6',
+              200: '#fecdd3',
+              500: '#f43f5e',
+              600: '#e11d48',
+              700: '#be123c',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Mencegah layar ikut ter-scroll saat menulis di layar sentuh */
+    #drawCanvas {
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    /* Pola kertas latihan menulis Jepang (Genkouyoushi / grid bantu diagonal + tengah) */
+    .kanji-grid-bg {
+      background-color: #ffffff;
+      background-image:
+        linear-gradient(to right, rgba(225, 29, 72, 0.22) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(225, 29, 72, 0.22) 1px, transparent 1px),
+        linear-gradient(45deg, transparent calc(50% - 0.5px), rgba(148, 163, 184, 0.28) calc(50% - 0.5px), rgba(148, 163, 184, 0.28) calc(50% + 0.5px), transparent calc(50% + 0.5px)),
+        linear-gradient(-45deg, transparent calc(50% - 0.5px), rgba(148, 163, 184, 0.28) calc(50% - 0.5px), rgba(148, 163, 184, 0.28) calc(50% + 0.5px), transparent calc(50% + 0.5px));
+      background-size: 50% 50%, 50% 50%, 100% 100%, 100% 100%;
+      background-position: top left, top left, center, center;
+    }
+
+    /* Animasi simulasi goresan */
+    @keyframes revealStroke {
+      0% {
+        clip-path: inset(0 100% 100% 0);
+        opacity: 0.25;
+      }
+      50% {
+        clip-path: inset(0 0 35% 0);
+        opacity: 0.75;
+      }
+      100% {
+        clip-path: inset(0 0 0 0);
+        opacity: 1;
+      }
+    }
+
+    .animate-stroke-reveal {
+      animation: revealStroke 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Sembunyikan scrollbar horizontal pada tab level mobile */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Custom scrollbar halus */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col selection:bg-sakura-100 selection:text-sakura-700">
+
+  <!-- Header & Navigasi Level Lengkap -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-2xs">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-col gap-3">
+      <!-- Baris Atas Header: Brand, Pencarian Cepat & Daftar Semua Karakter -->
+      <div class="flex flex-wrap items-center justify-between gap-2.5">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-sakura-600 text-white flex items-center justify-center font-jp font-bold text-xl shadow-xs shrink-0">
+            書
+          </div>
+          <div>
+            <h1 class="font-bold text-slate-900 text-base sm:text-lg leading-tight">DFNihon <span class="text-sakura-600 font-extrabold">N5–N1</span></h1>
+            <p class="text-[11px] sm:text-xs text-slate-500">Latihan Menulis Hiragana, Katakana & Kanji JLPT</p>
+          </div>
+        </div>
+
+        <!-- Pencarian Lintas Level & Tombol Daftar -->
+        <div class="flex items-center gap-2 w-full sm:w-auto">
+          <div class="relative flex-1 sm:w-60">
+            <input id="quickSearchInput" type="text" placeholder="Cari kanji, romaji, arti..." class="w-full pl-8 pr-3 py-1.5 rounded-xl bg-slate-100 border border-transparent focus:bg-white focus:border-sakura-400 focus:outline-hidden text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 transition" />
+            <svg class="w-4 h-4 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+            </svg>
+          </div>
+
+          <button id="openGridBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-medium shadow-2xs transition shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
+            <span>Daftar (<span id="headerCounter">1/46</span>)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Tab Pilihan Level: Hiragana, Katakana, N5, N4, N3, N2, N1 -->
+      <nav class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl overflow-x-auto no-scrollbar" aria-label="Pilih Level Pembelajaran">
+        <button type="button" data-deck="hiragana" class="deck-tab shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold transition">Hiragana (46)</button>
+        <button type="button" data-deck="katakana" class="deck-tab shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold transition">Katakana (46)</button>
+        <button type="button" data-deck="n5" class="deck-tab shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold transition">JLPT N5 (100)</button>
+        <button type="button" data-deck="n4" class="deck-tab shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold transition">JLPT N4 (150)</button>
+        <button type="button" data-deck="n3" class="deck-tab shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold transition">JLPT N3 (140)</button>
+        <button type="button" data-deck="n2" class="deck-tab shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold transition">JLPT N2 (145)</button>
+        <button type="button" data-deck="n1" class="deck-tab shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold transition">JLPT N1 (145)</button>
+      </nav>
+
+      <!-- Progress Bar Level Aktif -->
+      <div>
+        <div class="flex items-center justify-between text-xs text-slate-500 mb-1">
+          <span>Progres Level <strong id="activeDeckLabel" class="text-slate-800">Hiragana</strong>: <strong id="progressText" class="text-slate-800">0 / 46</strong> sudah lancar</span>
+          <div class="flex items-center gap-3">
+            <span id="progressPercent" class="font-semibold text-sakura-600">0%</span>
+            <button id="resetProgressBtn" type="button" class="text-slate-400 hover:text-rose-600 underline transition">Reset Level</button>
+          </div>
+        </div>
+        <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+          <div id="progressBar" class="h-full bg-sakura-600 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Konten Utama -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-5 sm:py-6">
+    <!-- Toast Notifikasi Ringan -->
+    <div id="toastBox" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200">
+      <div id="toastMessage" class="bg-slate-900 text-white text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-lg"></div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      
+      <!-- Kolom Kiri: Kartu Informasi Karakter & Flashcard -->
+      <section class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 flex flex-col justify-between">
+        <div>
+          <!-- Baris Atas Kartu: Badge Level & Toggle Mode Kuis -->
+          <div class="flex items-center justify-between gap-2 mb-4">
+            <span id="cardBadge" class="inline-flex items-center px-2.5 py-1 rounded-lg bg-sakura-50 text-sakura-700 text-xs font-semibold">
+              Hiragana • #1 dari 46
+            </span>
+
+            <div class="flex items-center gap-1.5">
+              <!-- Tombol Intip Jawaban (Hanya tampil saat Mode Kuis aktif) -->
+              <button id="peekAnswerBtn" type="button" class="hidden inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-semibold transition">
+                Intip
+              </button>
+
+              <!-- Tombol Mode Kuis (Blind Mode) -->
+              <button id="quizModeBtn" type="button" title="Sembunyikan karakter utama untuk latihan hafalan" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs font-medium text-slate-600 hover:bg-slate-50 transition">
+                <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/>
+                </svg>
+                <span id="quizModeLabel">Mode Kuis: Off</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Tampilan Karakter Besar + Tombol Audio -->
+          <div class="relative bg-slate-50/90 border border-slate-100 rounded-2xl py-6 px-4 flex flex-col items-center justify-center text-center mb-4">
+            <button id="speakCharBtn" type="button" title="Dengarkan pelafalan huruf (ja-JP)" class="absolute top-3 right-3 p-2.5 rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-sakura-600 hover:border-sakura-200 shadow-2xs transition active:scale-95">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+              </svg>
+            </button>
+
+            <div id="mainCharDisplay" class="font-jp text-7xl sm:text-8xl font-normal text-slate-900 leading-none select-none my-1 transition-all">
+              あ
+            </div>
+            <div id="quizHiddenHint" class="hidden my-3 px-4 py-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium">
+              Mode Kuis Aktif — Tulis karakter ini dari ingatan!
+            </div>
+
+            <div class="mt-3 flex flex-wrap items-center justify-center gap-2">
+              <span id="romajiDisplay" class="text-lg sm:text-xl font-bold text-sakura-600 tracking-wide">a</span>
+              <span id="strokeCountBadge" class="px-2.5 py-0.5 rounded-full bg-slate-200/80 text-slate-700 text-xs font-medium">
+                3 goresan
+              </span>
+            </div>
+          </div>
+
+          <!-- Detail Bacaan Onyomi & Kunyomi (Khusus Kanji N5–N1) -->
+          <div id="kanjiReadingsBox" class="hidden grid grid-cols-2 gap-2.5 mb-3">
+            <div class="bg-indigo-50/70 border border-indigo-100 rounded-xl p-2.5">
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-indigo-600">Onyomi (音読み)</div>
+              <div id="onyomiDisplay" class="font-jpSans text-xs sm:text-sm font-semibold text-slate-800 mt-0.5">-</div>
+            </div>
+            <div class="bg-rose-50/70 border border-rose-100 rounded-xl p-2.5">
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-rose-600">Kunyomi (訓読み)</div>
+              <div id="kunyomiDisplay" class="font-jpSans text-xs sm:text-sm font-semibold text-slate-800 mt-0.5">-</div>
+            </div>
+          </div>
+
+          <!-- Arti & Panduan Goresan -->
+          <div class="space-y-2.5 mb-4">
+            <div id="meaningBox" class="hidden bg-slate-50 rounded-xl p-3 border border-slate-100">
+              <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">Arti Bahasa Indonesia</span>
+              <p id="meaningDisplay" class="text-sm sm:text-base font-bold text-slate-800 mt-0.5">Matahari / Hari</p>
+            </div>
+
+            <div class="bg-slate-50 rounded-xl p-3 border border-slate-100">
+              <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">Panduan Urutan Goresan</span>
+              <p id="strokeTipDisplay" class="text-xs sm:text-sm text-slate-600 mt-0.5 leading-relaxed">
+                Tulis huruf Hiragana "あ" (a) dalam 3 goresan mengikuti arah dari kiri ke kanan dan atas ke bawah.
+              </p>
+            </div>
+
+            <!-- Contoh Kosakata -->
+            <div class="bg-slate-50 rounded-xl p-3 border border-slate-100 flex items-center justify-between gap-2">
+              <div>
+                <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">Contoh Kosakata</span>
+                <div class="mt-0.5 flex flex-wrap items-baseline gap-1.5">
+                  <span id="exampleWordDisplay" class="font-jpSans text-base font-bold text-slate-900">あめ</span>
+                  <span id="exampleReadingDisplay" class="text-xs text-slate-500">(ame)</span>
+                  <span class="text-xs text-slate-400">—</span>
+                  <span id="exampleMeaningDisplay" class="text-xs sm:text-sm font-medium text-slate-700">Hujan</span>
+                </div>
+              </div>
+              <button id="speakExampleBtn" type="button" title="Dengarkan contoh kata" class="p-2 rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-sakura-600 transition shrink-0">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tombol Tandai Sudah Lancar -->
+        <button id="toggleMasteredBtn" type="button" class="w-full py-3 px-4 rounded-xl border-2 border-slate-200 hover:border-emerald-500 text-slate-700 font-semibold text-sm flex items-center justify-center gap-2 transition">
+          <svg id="masteredIcon" class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+          </svg>
+          <span id="masteredBtnText">Tandai Sudah Lancar</span>
+        </button>
+      </section>
+
+      <!-- Kolom Kanan: Area Kanvas Menulis & Kontrol -->
+      <section class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 flex flex-col items-center">
+        
+        <!-- Toolbar Atas Kanvas: Contekan Jiplak, Simulasi & Pengaturan Kuas -->
+        <div class="w-full flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <!-- Toggle Contekan Jiplak -->
+            <button id="toggleGuideBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sakura-50 text-sakura-700 border border-sakura-200 text-xs font-semibold transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+              <span id="guideBtnLabel">Contekan Jiplak: On</span>
+            </button>
+
+            <!-- Tombol Simulasi Tulis -->
+            <button id="animateStrokeBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-semibold transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              Simulasi
+            </button>
+          </div>
+
+          <!-- Pilihan Warna Tinta & Ketebalan Kuas -->
+          <div class="flex items-center gap-3">
+            <!-- Warna Tinta (Hitam, Merah, Biru) -->
+            <div class="flex items-center gap-1.5" role="group" aria-label="Pilih warna tinta">
+              <button type="button" data-color="#0f172a" title="Hitam" class="color-btn w-6 h-6 rounded-full bg-slate-900 ring-2 ring-offset-2 ring-slate-900 transition"></button>
+              <button type="button" data-color="#e11d48" title="Merah" class="color-btn w-6 h-6 rounded-full bg-rose-600 opacity-75 hover:opacity-100 transition"></button>
+              <button type="button" data-color="#1d4ed8" title="Biru" class="color-btn w-6 h-6 rounded-full bg-blue-700 opacity-75 hover:opacity-100 transition"></button>
+            </div>
+
+            <div class="h-4 w-px bg-slate-200"></div>
+
+            <!-- Ketebalan Kuas -->
+            <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl" role="group" aria-label="Ketebalan kuas">
+              <button type="button" data-size="5" title="Tipis" class="size-btn p-1.5 rounded-lg text-slate-600 hover:bg-white transition">
+                <span class="block w-1.5 h-1.5 rounded-full bg-current"></span>
+              </button>
+              <button type="button" data-size="9" title="Sedang" class="size-btn p-1.5 rounded-lg bg-white text-slate-900 shadow-2xs transition">
+                <span class="block w-2.5 h-2.5 rounded-full bg-current"></span>
+              </button>
+              <button type="button" data-size="14" title="Tebal" class="size-btn p-1.5 rounded-lg text-slate-600 hover:bg-white transition">
+                <span class="block w-3.5 h-3.5 rounded-full bg-current"></span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Kotak Kanvas Menulis Genkouyoushi (Persegi 1:1 Responsif) -->
+        <div id="canvasWrapper" class="relative w-full max-w-[390px] aspect-square rounded-2xl border-2 border-slate-300 shadow-inner overflow-hidden kanji-grid-bg select-none">
+          <!-- Watermark Contekan Huruf di Latar Belakang -->
+          <div id="watermarkChar" class="absolute inset-0 flex items-center justify-center pointer-events-none font-jp text-slate-300/75 select-none transition-opacity duration-200" style="font-size: 250px; line-height: 1;">
+            あ
+          </div>
+
+          <!-- Lapisan Animasi Simulasi -->
+          <div id="animationOverlay" class="hidden absolute inset-0 flex items-center justify-center pointer-events-none font-jp text-indigo-600/80 select-none" style="font-size: 250px; line-height: 1;">
+            あ
+          </div>
+
+          <!-- Kanvas Gambar Interaktif -->
+          <canvas id="drawCanvas" class="relative z-10 w-full h-full block"></canvas>
+
+          <span class="absolute bottom-2 right-2.5 text-[11px] text-slate-400 pointer-events-none z-0">
+            Tulis di dalam kotak
+          </span>
+        </div>
+
+        <!-- Tombol Aksi Kanvas: Undo, Hapus Semua & Simpan PNG -->
+        <div class="w-full max-w-[390px] grid grid-cols-3 gap-2 mt-3.5">
+          <button id="undoBtn" type="button" class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-[0.99] text-slate-700 font-semibold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/></svg>
+            <span>Undo</span>
+          </button>
+          <button id="clearBtn" type="button" class="py-2.5 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 active:scale-[0.99] text-rose-700 font-semibold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+            <span>Hapus</span>
+          </button>
+          <button id="savePngBtn" type="button" class="py-2.5 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 active:scale-[0.99] text-emerald-700 font-semibold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+            <span>Simpan PNG</span>
+          </button>
+        </div>
+
+        <!-- Navigasi Karakter: Sebelumnya, Acak, Berikutnya -->
+        <div class="w-full max-w-[390px] grid grid-cols-3 gap-2.5 mt-4 pt-4 border-t border-slate-100">
+          <button id="prevBtn" type="button" class="py-2.5 px-3 rounded-xl border border-slate-200 hover:bg-slate-50 active:scale-[0.99] text-slate-700 font-semibold text-xs sm:text-sm flex items-center justify-center gap-1 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+            Sebelumnya
+          </button>
+          <button id="shuffleBtn" type="button" class="py-2.5 px-3 rounded-xl border border-slate-200 hover:bg-slate-50 active:scale-[0.99] text-slate-700 font-semibold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition">
+            <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+            Acak
+          </button>
+          <button id="nextBtn" type="button" class="py-2.5 px-3 rounded-xl bg-sakura-600 hover:bg-sakura-700 active:scale-[0.99] text-white font-semibold text-xs sm:text-sm flex items-center justify-center gap-1 shadow-xs transition">
+            Berikutnya
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+          </button>
+        </div>
+
+      </section>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="max-w-6xl w-full mx-auto px-4 py-4 text-center text-xs text-slate-400">
+    Total <strong id="totalCharFooter" class="text-slate-600">772</strong> karakter lengkap (Hiragana, Katakana & JLPT N5–N1). Gunakan panah <kbd class="px-1.5 py-0.5 bg-white border border-slate-200 rounded text-slate-600">←</kbd> <kbd class="px-1.5 py-0.5 bg-white border border-slate-200 rounded text-slate-600">→</kbd> untuk navigasi.
+  </footer>
+
+  <!-- Modal Daftar Semua Karakter & Filter Status -->
+  <div id="gridModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-3xl max-h-[88vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex flex-col gap-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 id="modalDeckTitle" class="font-bold text-slate-900 text-base sm:text-lg">Daftar Karakter</h2>
+            <p class="text-xs text-slate-500">Klik karakter untuk langsung berlatih. Warna hijau menandakan sudah lancar.</p>
+          </div>
+          <button id="closeGridModalBtn" type="button" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
+
+        <!-- Filter Status & Input Pencarian Level -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl" role="group" aria-label="Filter status">
+            <button type="button" data-status="all" class="status-filter-btn px-3 py-1 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-2xs transition">Semua</button>
+            <button type="button" data-status="mastered" class="status-filter-btn px-3 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">Sudah Lancar</button>
+            <button type="button" data-status="unmastered" class="status-filter-btn px-3 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">Belum</button>
+          </div>
+          <input id="modalSearchInput" type="text" placeholder="Filter huruf, romaji, arti..." class="w-full sm:w-56 px-3 py-1.5 rounded-xl bg-slate-100 border border-transparent focus:bg-white focus:border-sakura-400 focus:outline-hidden text-xs sm:text-sm text-slate-800" />
+        </div>
+      </div>
+
+      <div id="characterGridContainer" class="p-4 sm:p-5 overflow-y-auto grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-2.5">
+        <!-- Item grid di-render oleh JavaScript -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Hasil Pencarian Lintas Level -->
+  <div id="globalSearchModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-2xl max-h-[82vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+        <h3 id="globalSearchTitle" class="font-bold text-slate-900 text-sm sm:text-base">Hasil Pencarian</h3>
+        <button id="closeGlobalSearchBtn" type="button" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div id="globalSearchResults" class="p-4 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+    </div>
+  </div>
+
+  <!-- Modal Konfirmasi Reset Progres -->
+  <div id="confirmResetModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-sm p-5">
+      <h3 class="font-bold text-slate-900 text-base">Reset Progres Level Ini?</h3>
+      <p class="text-xs sm:text-sm text-slate-600 mt-1.5">
+        Semua tanda "Sudah Lancar" pada level yang sedang aktif akan dihapus.
+      </p>
+      <div class="mt-5 flex items-center justify-end gap-2">
+        <button id="cancelResetBtn" type="button" class="px-4 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-50">
+          Batal
+        </button>
+        <button id="confirmResetActionBtn" type="button" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-xs sm:text-sm font-semibold text-white">
+          Ya, Reset
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * DATABASE KARAKTER JEPANG LENGKAP (HIRAGANA, KATAKANA, JLPT N5, N4, N3, N2, N1)
+     * Total 772 karakter penuh tanpa pemotongan.
+     */
+    const KANA_DATA = {
+      hiragana: [
+        ["あ","a",3,"あめ","ame","Hujan"],["い","i",2,"いぬ","inu","Anjing"],["う","u",2,"うみ","umi","Laut"],["え","e",2,"えき","eki","Stasiun"],["お","o",3,"おちゃ","ocha","Teh"],
+        ["か","ka",3,"かさ","kasa","Payung"],["き","ki",4,"きく","kiku","Mendengar"],["く","ku",1,"くつ","kutsu","Sepatu"],["け","ke",3,"けさ","kesa","Tadi pagi"],["こ","ko",2,"こども","kodomo","Anak"],
+        ["さ","sa",3,"さかな","sakana","Ikan"],["し","shi",1,"しろ","shiro","Putih"],["す","su",2,"すし","sushi","Sushi"],["せ","se",3,"せんせい","sensei","Guru"],["そ","so",1,"そら","sora","Langit"],
+        ["た","ta",4,"たべる","taberu","Makan"],["ち","chi",2,"ちず","chizu","Peta"],["つ","tsu",1,"つき","tsuki","Bulan"],["て","te",1,"てがみ","tegami","Surat"],["と","to",2,"とり","tori","Burung"],
+        ["な","na",4,"なつ","natsu","Musim panas"],["に","ni",3,"にく","niku","Daging"],["ぬ","nu",2,"ぬの","nuno","Kain"],["ね","ne",2,"ねこ","neko","Kucing"],["の","no",1,"のみもの","nomimono","Minuman"],
+        ["は","ha",3,"はな","hana","Bunga"],["ひ","hi",1,"ひと","hito","Orang"],["ふ","fu",4,"ふゆ","fuyu","Musim dingin"],["へ","he",1,"へや","heya","Kamar"],["ほ","ho",4,"ほし","hoshi","Bintang"],
+        ["ま","ma",3,"まど","mado","Jendela"],["み","mi",2,"みず","mizu","Air"],["む","mu",3,"むし","mushi","Serangga"],["め","me",2,"めがね","megane","Kacamata"],["も","mo",3,"もり","mori","Hutan"],
+        ["や","ya",3,"やま","yama","Gunung"],["ゆ","yu",2,"ゆき","yuki","Salju"],["よ","yo",2,"よる","yoru","Malam"],
+        ["ら","ra",2,"らいねん","rainen","Tahun depan"],["り","ri",2,"りんご","ringo","Apel"],["る","ru",1,"るす","rusu","Tidak di rumah"],["れ","re",2,"れきし","rekishi","Sejarah"],["ろ","ro",1,"ろく","roku","Enam"],
+        ["わ","wa",2,"わたし","watashi","Saya"],["を","wo (o)",3,"みずをのむ","mizu o nomu","Minum air"],["ん","n",1,"ほん","hon","Buku"]
+      ],
+      katakana: [
+        ["ア","a",2,"アイス","aisu","Es krim"],["イ","i",2,"インド","Indo","India"],["ウ","u",3,"ウイルス","uirusu","Virus"],["エ","e",3,"エアコン","eakon","AC"],["オ","o",3,"オレンジ","orenji","Jeruk"],
+        ["カ","ka",2,"カメラ","kamera","Kamera"],["キ","ki",3,"キロ","kiro","Kilogram"],["ク","ku",2,"クラス","kurasu","Kelas"],["ケ","ke",3,"ケーキ","keeki","Kue"],["コ","ko",2,"コーヒー","koohii","Kopi"],
+        ["サ","sa",3,"サッカー","sakkaa","Sepak bola"],["シ","shi",3,"シャツ","shatsu","Kemeja"],["ス","su",2,"スプーン","supuun","Sendok"],["セ","se",2,"セーター","seetaa","Sweter"],["ソ","so",2,"ソファ","sofa","Sofa"],
+        ["タ","ta",3,"タクシー","takushii","Taksi"],["チ","chi",3,"チーズ","chiizu","Keju"],["ツ","tsu",3,"ツアー","tsuaa","Wisata"],["テ","te",3,"テレビ","terebi","Televisi"],["ト","to",2,"トイレ","toire","Toilet"],
+        ["ナ","na",2,"ナイフ","naifu","Pisau"],["ニ","ni",2,"ニュース","nyuusu","Berita"],["ヌ","nu",2,"ヌードル","nuudoru","Mi"],["ネ","ne",4,"ネクタイ","nekutai","Dasi"],["ノ","no",1,"ノート","nooto","Buku catatan"],
+        ["ハ","ha",2,"ハンバーガー","hanbaagaa","Burger"],["ヒ","hi",2,"ヒント","hinto","Petunjuk"],["フ","fu",1,"フォーク","fooku","Garpu"],["ヘ","he",1,"ヘルメット","herumetto","Helm"],["ホ","ho",4,"ホテル","hoteru","Hotel"],
+        ["マ","ma",2,"マスク","masuku","Masker"],["ミ","mi",3,"ミルク","miruku","Susu"],["ム","mu",2,"ゲーム","geemu","Gim"],["メ","me",2,"メモ","memo","Catatan"],["モ","mo",3,"モニター","monitaa","Monitor"],
+        ["ヤ","ya",2,"タイヤ","taiya","Ban"],["ユ","yu",2,"ユニフォーム","yunifoomu","Seragam"],["ヨ","yo",3,"ヨーグルト","yooguruto","Yogurt"],
+        ["ラ","ra",2,"ラーメン","raamen","Ramen"],["リ","ri",2,"リモコン","rimokon","Remot"],["ル","ru",2,"ルール","ruuru","Aturan"],["レ","re",1,"レストラン","resutoran","Restoran"],["ロ","ro",3,"ロボット","robotto","Robot"],
+        ["ワ","wa",2,"ワイン","wain","Anggur"],["ヲ","wo (o)",3,"ヲタク","wotaku","Otaku"],["ン","n",2,"パン","pan","Roti"]
+      ]
+    };
+
+    const RAW_KANJI = {
+      n5: [
+        ["一","イチ","ひと-つ","Satu",1,"一月","ichigatsu","Januari"],
+        ["二","ニ","ふた-つ","Dua",2,"二人","futari","Dua orang"],
+        ["三","サン","みっ-つ","Tiga",3,"三日","mikka","Tanggal 3"],
+        ["四","シ","よん / よっ-つ","Empat",5,"四月","shigatsu","April"],
+        ["五","ゴ","いつ-つ","Lima",4,"五円","goen","5 Yen"],
+        ["六","ロク","むっ-つ","Enam",4,"六時","rokuji","Jam 6"],
+        ["七","シチ","なな-つ","Tujuh",2,"七月","shichigatsu","Juli"],
+        ["八","ハチ","やっ-つ","Delapan",2,"八百屋","yaoya","Toko sayur"],
+        ["九","キュウ / ク","ここの-つ","Sembilan",2,"九時","kuji","Jam 9"],
+        ["十","ジュウ","とお","Sepuluh",2,"十分","juppun","10 menit / Cukup"],
+        ["百","ヒャク","もも","Seratus",6,"三百","sanbyaku","Tiga ratus"],
+        ["千","セン","ち","Seribu",3,"千円","sen'en","Seribu Yen"],
+        ["万","マン / バン","よろず","Sepuluh ribu",3,"一万円","ichiman'en","10.000 Yen"],
+        ["円","エン","まる-い","Yen / Lingkaran",4,"百円","hyakuen","100 Yen"],
+        ["日","ニチ / ジツ","ひ / -か","Hari / Matahari",4,"日本","Nihon","Jepang"],
+        ["月","ゲツ / ガツ","つき","Bulan",4,"月曜日","getsuyoubi","Senin"],
+        ["火","カ","ひ","Api",4,"火曜日","kayoubi","Selasa"],
+        ["水","スイ","みず","Air",4,"水曜日","suiyoubi","Rabu"],
+        ["木","モク / ボク","き","Pohon / Kayu",4,"木曜日","mokuyoubi","Kamis"],
+        ["金","キン / コン","かね","Emas / Uang",8,"お金","okane","Uang"],
+        ["土","ド / ト","つち","Tanah",3,"土曜日","doyoubi","Sabtu"],
+        ["年","ネン","とし","Tahun",6,"今年","kotoshi","Tahun ini"],
+        ["時","ジ","とき","Waktu / Jam",10,"時間","jikan","Waktu"],
+        ["分","フン / ブン","わ-ける","Menit / Bagian",4,"五分","gofun","5 menit"],
+        ["半","ハン","なか-ば","Setengah",5,"一時半","ichijihan","Jam 1.30"],
+        ["今","コン / キン","いま","Sekarang",4,"今日","kyou","Hari ini"],
+        ["先","セン","さき","Sebelum / Depan",6,"先生","sensei","Guru"],
+        ["来","ライ","く-る","Datang",7,"来年","rainen","Tahun depan"],
+        ["毎","マイ","-ごと","Setiap",6,"毎日","mainichi","Setiap hari"],
+        ["週","シュウ","-","Minggu (Pekan)",11,"今週","konshuu","Minggu ini"],
+        ["午","ゴ","うま","Siang / Tengah hari",4,"午前","gozen","Pagi (AM)"],
+        ["間","カン / ケン","あいだ / ま","Antara / Ruang",12,"人間","ningen","Manusia"],
+        ["人","ジン / ニン","ひと","Orang",2,"日本人","Nihonjin","Orang Jepang"],
+        ["男","ダン / ナン","おとこ","Laki-laki",7,"男の子","otokonoko","Anak laki-laki"],
+        ["女","ジョ / ニョ","おんな","Perempuan",3,"女の子","onnanoko","Anak perempuan"],
+        ["子","シ / ス","こ","Anak",3,"子供","kodomo","Anak-anak"],
+        ["父","フ","ちち","Ayah",4,"お父さん","otousan","Ayah"],
+        ["母","ボ","はは","Ibu",5,"お母さん","okaasan","Ibu"],
+        ["友","ユウ","とも","Teman",4,"友達","tomodachi","Teman"],
+        ["山","サン","やま","Gunung",3,"富士山","Fujisan","Gunung Fuji"],
+        ["川","セン","かわ","Sungai",3,"川口","Kawaguchi","Muara sungai"],
+        ["田","デン","た","Sawah",5,"田中","Tanaka","Marga Tanaka"],
+        ["天","テン","あめ / あま","Langit / Surga",4,"天気","tenki","Cuaca"],
+        ["気","キ / ケ","いき","Semangat / Udara",6,"元気","genki","Sehat"],
+        ["雨","ウ","あめ","Hujan",8,"大雨","ooame","Hujan lebat"],
+        ["花","カ","はな","Bunga",7,"花火","hanabi","Kembang api"],
+        ["空","クウ","そら / あ-く","Langit / Kosong",8,"空港","kuukou","Bandara"],
+        ["電","デン","-","Listrik",13,"電車","densha","Kereta listrik"],
+        ["車","シャ","くるま","Mobil / Kendaraan",7,"自転車","jitensha","Sepeda"],
+        ["駅","エキ","-","Stasiun",14,"駅前","ekimae","Depan stasiun"],
+        ["道","ドウ","みち","Jalan",12,"水道","suidou","Saluran air"],
+        ["店","テン","みせ","Toko",8,"店員","ten'in","Pelayan toko"],
+        ["社","シャ","やしろ","Perusahaan / Kuil",7,"会社","kaisha","Perusahaan"],
+        ["校","コウ","-","Sekolah",10,"学校","gakkou","Sekolah"],
+        ["学","ガク","まな-ぶ","Belajar",8,"学生","gakusei","Pelajar"],
+        ["生","セイ / ショウ","い-きる / う-まれる","Hidup / Lahir",5,"生活","seikatsu","Kehidupan"],
+        ["本","ホン","もと","Buku / Asal",5,"本屋","hon'ya","Toko buku"],
+        ["語","ゴ","かた-る","Bahasa / Kata",14,"日本語","Nihongo","Bahasa Jepang"],
+        ["文","ブン / モン","ふみ","Kalimat / Tulisan",4,"作文","sakubun","Karangan"],
+        ["字","ジ","あざ","Huruf / Karakter",6,"漢字","kanji","Huruf Kanji"],
+        ["名","メイ / ミョウ","な","Nama",6,"名前","namae","Nama"],
+        ["国","コク","くに","Negara",8,"外国","gaikoku","Luar negeri"],
+        ["外","ガイ / ゲ","そと / ほか","Luar",5,"外国人","gaikokujin","Orang asing"],
+        ["大","ダイ / タイ","おお-きい","Besar",3,"大学","daigaku","Universitas"],
+        ["小","ショウ","ちい-さい / こ","Kecil",3,"小学校","shougakkou","Sekolah Dasar"],
+        ["中","チュウ","なか","Tengah / Dalam",4,"中国","Chuugoku","Tiongkok"],
+        ["上","ジョウ","うえ / あ-がる","Atas / Naik",3,"上手","jouzu","Mahir"],
+        ["下","カ / ゲ","した / さ-がる","Bawah / Turun",3,"地下鉄","chikatetsu","Kereta bawah tanah"],
+        ["左","サ","ひだり","Kiri",5,"左手","hidarite","Tangan kiri"],
+        ["右","ウ / ユウ","みぎ","Kanan",5,"右手","migite","Tangan kanan"],
+        ["前","ゼン","まえ","Depan / Sebelum",9,"午前","gozen","Pagi hari"],
+        ["後","ゴ / コウ","うし-ろ / あと","Belakang / Setelah",9,"午後","gogo","Sore hari"],
+        ["入","ニュウ","い-る / はい-る","Masuk",2,"入口","iriguchi","Pintu masuk"],
+        ["出","シュツ","で-る / だ-す","Keluar",5,"出口","deguchi","Pintu keluar"],
+        ["口","コウ / ク","くち","Mulut",3,"人口","jinkou","Populasi"],
+        ["目","モク","め","Mata",5,"目的","mokuteki","Tujuan"],
+        ["耳","ジ","みみ","Telinga",6,"耳鼻科","jibika","THT"],
+        ["手","シュ","て","Tangan",4,"手紙","tegami","Surat"],
+        ["足","ソク","あし / た-りる","Kaki / Cukup",7,"遠足","ensoku","Darmawisata"],
+        ["見","ケン","み-る","Melihat",7,"見学","kengaku","Kunjungan studi"],
+        ["聞","ブン / モン","き-く","Mendengar / Bertanya",14,"新聞","shinbun","Koran"],
+        ["行","コウ / ギョウ","い-く / おこな-う","Pergi",6,"銀行","ginkou","Bank"],
+        ["食","ショク","た-べる","Makan",9,"食事","shokuji","Makan bersama"],
+        ["飲","イン","の-む","Minum",12,"飲み物","nomimono","Minuman"],
+        ["買","バイ","か-う","Membeli",12,"買い物","kaimono","Belanja"],
+        ["読","ドク / トク","よ-む","Membaca",14,"読書","dokusho","Membaca buku"],
+        ["書","ショ","か-く","Menulis",10,"辞書","jisho","Kamus"],
+        ["話","ワ","はな-す / はなし","Berbicara",13,"電話","denwa","Telepon"],
+        ["言","ゲン / ゴン","い-う / こと","Berkata / Kata",7,"言葉","kotoba","Kosakata"],
+        ["休","キュウ","やす-む","Istirahat / Libur",6,"休日","kyuujitsu","Hari libur"],
+        ["立","リツ","た-つ","Berdiri",5,"国立","kokuritsu","Negeri (Nasional)"],
+        ["白","ハク / ビャク","しろ / しろ-い","Putih",5,"白い","shiroi","Putih"],
+        ["高","コウ","たか-い","Tinggi / Mahal",10,"高校","koukou","SMA"],
+        ["安","アン","やす-い","Murah / Aman",6,"安心","anshin","Lega"],
+        ["新","シン","あたら-しい","Baru",13,"新年","shinnen","Tahun baru"],
+        ["古","コ","ふる-い","Tua / Lama",5,"中古","chuuko","Barang bekas"],
+        ["長","チョウ","なが-い","Panjang / Ketua",8,"社長","shachou","Direktur"],
+        ["多","タ","おお-い","Banyak",6,"多分","tabun","Mungkin"],
+        ["少","ショウ","すく-ない / すこ-し","Sedikit",4,"少年","shounen","Anak laki-laki"],
+        ["何","カ","なに / なん","Apa",7,"何時","nanji","Jam berapa"]
+      ],
+
+      n4: [
+        ["会","カイ / エ","あ-う","Bertemu / Perkumpulan",6,"会社","kaisha","Perusahaan"],
+        ["同","ドウ","おな-じ","Sama",6,"同時","douji","Bersamaan"],
+        ["事","ジ","こと","Hal / Urusan",8,"仕事","shigoto","Pekerjaan"],
+        ["自","ジ / シ","みずか-ら","Diri sendiri",6,"自分","jibun","Diri sendiri"],
+        ["発","ハツ / ホツ","-","Berangkat / Terbit",9,"出発","shuppatsu","Keberangkatan"],
+        ["者","シャ","もの","Orang (Profesi)",8,"医者","isha","Dokter"],
+        ["地","チ / ジ","-","Tanah / Bumi",6,"地図","chizu","Peta"],
+        ["業","ギョウ / ゴウ","わざ","Usaha / Pekerjaan",13,"授業","jugyou","Pelajaran"],
+        ["方","ホウ","かた","Arah / Cara / Orang",4,"夕方","yuugata","Sore hari"],
+        ["場","ジョウ","ば","Tempat",12,"場所","basho","Tempat / Lokasi"],
+        ["員","イン","-","Anggota / Pegawai",10,"会社員","kaishain","Karyawan"],
+        ["開","カイ","ひら-く / あ-く","Membuka",12,"開始","kaishi","Mulai"],
+        ["問","モン","と-う / とい","Pertanyaan / Masalah",11,"問題","mondai","Masalah / Soal"],
+        ["代","ダイ / タイ","か-わる / よ","Ganti / Era / Biaya",5,"時代","jidai","Zaman"],
+        ["明","メイ / ミョウ","あか-るい","Terang / Jelas",8,"説明","setsumei","Penjelasan"],
+        ["動","ドウ","うご-く","Bergerak",11,"運動","undou","Olahraga"],
+        ["京","キョウ / ケイ","みやこ","Ibu kota",8,"東京","Toukyou","Tokyo"],
+        ["目","モク / ボク","め","Mata / Nomor",5,"注目","chuumoku","Perhatian"],
+        ["通","ツウ","とお-る / かよ-う","Melalui / Pulang-pergi",10,"交通","koutsuu","Lalu lintas"],
+        ["理","リ","ことわり","Logika / Alasan",11,"料理","ryouri","Masakan"],
+        ["体","タイ / テイ","からだ","Tubuh",7,"体育","taiiku","Pendidikan jasmani"],
+        ["田","デン","た","Sawah",5,"水田","suiden","Sawah irigasi"],
+        ["主","シュ / ス","ぬし / おも","Utama / Pemilik",5,"主人","shujin","Suami / Pemilik"],
+        ["題","ダイ","-","Topik / Judul",18,"宿題","shukudai","Pekerjaan rumah (PR)"],
+        ["意","イ","-","Pikiran / Makna",13,"意味","imi","Arti"],
+        ["不","フ / ブ","-","Tidak / Bukan",4,"不便","fuben","Tidak praktis"],
+        ["作","サク / サ","つく-る","Membuat",7,"作品","sakuhin","Karya"],
+        ["用","ヨウ","もち-いる","Keperluan / Pakai",5,"用意","youi","Persiapan"],
+        ["度","ド / ト / タク","たび","Derajat / Kali",9,"今度","kondo","Kali ini / Lain kali"],
+        ["強","キョウ / ゴウ","つよ-い","Kuat",11,"勉強","benkyou","Belajar"],
+        ["公","コウ","おおやけ","Umum / Publik",4,"公園","kouen","Taman"],
+        ["持","ジ","も-つ","Membawa / Punya",9,"気持ち","kimochi","Perasaan"],
+        ["野","ヤ","の","Ladang / Liar",11,"野菜","yasai","Sayuran"],
+        ["以","イ","もっ-て","Dengan / Dari",5,"以上","ijou","Lebih dari / Sekian"],
+        ["思","シ","おも-う","Berpikir / Merasa",9,"思い出す","omoidasu","Mengingat kembali"],
+        ["家","カ / ケ","いえ / や","Rumah / Keluarga",10,"家族","kazoku","Keluarga"],
+        ["世","セイ / セ","よ","Dunia / Generasi",5,"世界","sekai","Dunia"],
+        ["多","タ","おお-い","Banyak",6,"多数","tasuu","Mayoritas"],
+        ["正","セイ / ショウ","ただ-しい","Benar / Tepat",5,"お正月","oshougatsu","Tahun Baru"],
+        ["安","アン","やす-い","Murah / Tenang",6,"安全","anzen","Keselamatan"],
+        ["院","イン","-","Institusi / RS",10,"病院","byouin","Rumah sakit"],
+        ["心","シン","こころ","Hati / Pikiran",4,"中心","chuushin","Pusat"],
+        ["界","カイ","-","Dunia / Batas",9,"限界","genkai","Batas"],
+        ["教","キョウ","おし-える","Mengajar",11,"教室","kyoushitsu","Ruang kelas"],
+        ["文","ブン / モン","ふみ","Teks / Budaya",4,"文化","bunka","Budaya"],
+        ["元","ゲン / ガン","もと","Asal / Sehat",4,"元気","genki","Sehat"],
+        ["重","ジュウ / チョウ","おも-い / かさ-ねる","Berat / Bertumpuk",9,"重要","juuyou","Penting"],
+        ["近","キン","ちか-い","Dekat",7,"最近","saikin","Akhir-akhir ini"],
+        ["考","コウ","かんが-える","Berpikir",6,"考え","kangae","Pemikiran"],
+        ["画","ガ / カク","-","Gambar / Goresan",8,"映画","eiga","Film"],
+        ["海","カイ","うみ","Laut",9,"海外","kaigai","Luar negeri"],
+        ["売","バイ","う-る","Menjual",7,"売り場","uriba","Konter penjualan"],
+        ["知","チ","し-る","Tahu",8,"知り合い","shiriai","Kenalan"],
+        ["道","ドウ","みち","Jalan / Seni",12,"柔道","juudou","Judo"],
+        ["集","シュウ","あつ-まる","Berkumpul",12,"集合","shuugou","Berkumpul"],
+        ["別","ベツ","わか-れる","Berpisah / Lain",7,"特別","tokubetsu","Spesial"],
+        ["物","ブツ / モツ","もの","Benda / Barang",8,"動物","doubutsu","Hewan"],
+        ["使","シ","つか-う","Menggunakan",8,"大使館","taishikan","Kedutaan besar"],
+        ["品","ヒン","しな","Barang / Kualitas",9,"商品","shouhin","Produk"],
+        ["計","ケイ","はか-る","Mengukur / Rencana",9,"時計","tokei","Jam"],
+        ["死","シ","し-ぬ","Mati",6,"死亡","shibou","Kematian"],
+        ["特","トク","-","Khusus / Istimewa",10,"特急","tokkyuu","Kereta ekspres"],
+        ["私","シ","わたくし / わたし","Saya / Pribadi",7,"私立","shiritsu","Swasta"],
+        ["始","シ","はじ-める","Memulai",8,"開始","kaishi","Permulaan"],
+        ["朝","チョウ","あさ","Pagi",12,"朝食","choushoku","Sarapan"],
+        ["運","ウン","はこ-ぶ","Mengangkut / Nasib",12,"運転","unten","Mengemudi"],
+        ["終","シュウ","お-わる","Selesai",11,"終了","shuuryou","Berakhir"],
+        ["台","ダイ / タイ","-","Platform / Unit",5,"台風","taifuu","Topan"],
+        ["広","コウ","ひろ-い","Luas",5,"広場","hiroba","Alun-alun"],
+        ["住","ジュウ","す-む","Tinggal",7,"住所","juusho","Alamat"],
+        ["無","ム / ブ","な-い","Tidak ada",12,"無料","muryou","Gratis"],
+        ["真","シン","ま / まこと","Benar / Asli",10,"写真","shashin","Foto"],
+        ["有","ユウ / ウ","あ-る","Ada / Memiliki",6,"有名","yuumei","Terkenal"],
+        ["口","コウ / ク","くち","Mulut",3,"人口","jinkou","Jumlah penduduk"],
+        ["少","ショウ","すく-ない","Sedikit",4,"減少","genshou","Penurunan"],
+        ["町","チョウ","まち","Kota kecil",7,"町長","chouchou","Kepala kota"],
+        ["料","リョウ","-","Biaya / Bahan",10,"無料","muryou","Gratis"],
+        ["工","コウ / ク","-","Konstruksi / Teknik",3,"工場","koujou","Pabrik"],
+        ["建","ケン / コン","た-てる","Membangun",9,"建物","tatemono","Bangunan"],
+        ["空","クウ","そら / むな-しい","Langit / Kosong",8,"空気","kuuki","Udara"],
+        ["急","キュウ","いそ-ぐ","Tergesa / Darurat",9,"急行","kyuukou","Kereta cepat"],
+        ["止","シ","と-まる","Berhenti",4,"中止","chuushi","Pembatalan"],
+        ["送","ソウ","おく-る","Mengirim",9,"放送","housou","Siaran"],
+        ["切","セツ / サイ","き-る","Memotong",4,"大切","taisetsu","Penting / Berharga"],
+        ["転","テン","ころ-がる","Bergulir / Pindah",11,"自転車","jitensha","Sepeda"],
+        ["研","ケン","と-ぐ","Mengasah / Meneliti",9,"研究","kenkyuu","Penelitian"],
+        ["足","ソク","あし / た-す","Kaki / Menambah",7,"不足","fusoku","Kekurangan"],
+        ["究","キュウ","きわ-める","Menyelidiki",7,"研究室","kenkyuushitsu","Ruang riset"],
+        ["楽","ガク / ラク","たの-しい","Menyenangkan / Musik",13,"音楽","ongaku","Musik"],
+        ["起","キ","お-きる","Bangun / Terjadi",10,"早起き","hayaoki","Bangun pagi"],
+        ["着","チャク / ジャク","き-る / つ-く","Memakai / Tiba",12,"到着","touchaku","Kedatangan"],
+        ["店","テン","みせ","Toko",8,"喫茶店","kissaten","Kedai kopi"],
+        ["病","ビョウ / ヘイ","や-む / やまい","Sakit",10,"病気","byouki","Penyakit"],
+        ["質","シツ / シチ","-","Kualitas / Pertanyaan",15,"質問","shitsumon","Pertanyaan"],
+        ["待","タイ","ま-つ","Menunggu",9,"招待","shoutai","Undangan"],
+        ["試","シ","こころ-みる / ため-す","Mencoba / Ujian",13,"試験","shiken","Ujian"],
+        ["族","ゾク","-","Keluarga / Suku",11,"水族館","suizokukan","Akuarium"],
+        ["銀","ギン","-","Perak",14,"銀行","ginkou","Bank"],
+        ["早","ソウ / サッ","はや-い","Cepat / Dini",6,"早朝","souchou","Pagi buta"],
+        ["映","エイ","うつ-る","Memantul / Proyeksi",9,"映画館","eigakan","Bioskop"],
+        ["親","シン","おや / した-しい","Orang tua / Akrab",16,"親切","shinsetsu","Ramah"],
+        ["験","ケン / ゲン","-","Menguji / Efek",18,"経験","keiken","Pengalaman"],
+        ["英","エイ","-","Inggris / Cemerlang",8,"英語","Eigo","Bahasa Inggris"],
+        ["医","イ","-","Medis / Dokter",7,"医学","igaku","Ilmu kedokteran"],
+        ["仕","シ / ジ","つか-える","Melayani",5,"仕方","shikata","Cara"],
+        ["去","キョ / コ","さ-る","Pergi / Lalu",5,"去年","kyonen","Tahun lalu"],
+        ["味","ミ","あじ","Rasa",8,"趣味","shumi","Hobi"],
+        ["写","シャ","うつ-す","Menyalin / Memotret",5,"描写","byousha","Penggambaran"],
+        ["字","ジ","あざ","Huruf",6,"ローマ字","roomaji","Huruf Romawi"],
+        ["答","トウ","こた-える","Menjawab",12,"答え","kotae","Jawaban"],
+        ["夜","ヤ","よ / よる","Malam",8,"今夜","kon'ya","Malam ini"],
+        ["音","オン / イン","おと / ね","Suara / Bunyi",9,"発音","hatsuon","Pelafalan"],
+        ["注","チュウ","そそ-ぐ","Menuang / Perhatian",8,"注意","chuui","Peringatan"],
+        ["帰","キ","かえ-る","Pulang",10,"帰国","kikoku","Pulang ke negara asal"],
+        ["古","コ","ふる-い","Kuno / Tua",5,"古代","kodai","Zaman kuno"],
+        ["歌","カ","うた / うた-う","Lagu / Menyanyi",14,"歌手","kashu","Penyanyi"],
+        ["買","バイ","か-う","Membeli",12,"売買","baibai","Jual beli"],
+        ["悪","アク / オ","わる-い","Buruk / Jahat",11,"最悪","saiaku","Terburuk"],
+        ["図","ズ / ト","はか-る","Diagram / Peta",7,"図書館","toshokan","Perpustakaan"],
+        ["週","シュウ","-","Pekan / Minggu",11,"週末","shuumatsu","Akhir pekan"],
+        ["室","シツ","むろ","Ruangan",9,"会議室","kaigishitsu","Ruang rapat"],
+        ["歩","ホ / ブ / フ","ある-く","Berjalan",8,"散歩","sanpo","Jalan-jalan"],
+        ["風","フウ / フ","かぜ","Angin / Gaya",9,"台風","taifuu","Angin topan"],
+        ["紙","シ","かみ","Kertas",10,"手紙","tegami","Surat"],
+        ["黒","コク","くろ / くろ-い","Hitam",11,"黒板","kokuban","Papan tulis"],
+        ["花","カ","はな","Bunga",7,"花見","hanami","Melihat bunga sakura"],
+        ["春","シュン","はる","Musim semi",9,"春休み","haruyasumi","Libur musim semi"],
+        ["夏","カ / ゲ","なつ","Musim panas",10,"夏休み","natsuyasumi","Libur musim panas"],
+        ["秋","シュウ","あき","Musim gugur",9,"秋分","shuubun","Ekuinoks musim gugur"],
+        ["冬","トウ","ふゆ","Musim dingin",5,"冬休み","fuyuyasumi","Libur musim dingin"],
+        ["赤","セキ / シャク","あか / あか-い","Merah",7,"赤ちゃん","akachan","Bayi"],
+        ["青","セイ / ショウ","あお / あお-い","Biru",8,"青年","seinen","Pemuda"],
+        ["館","カン","-","Gedung",16,"旅館","ryokan","Penginapan tradisional"],
+        ["屋","オク","や","Atap / Toko",9,"部屋","heya","Kamar"],
+        ["色","ショク / シキ","いろ","Warna",6,"景色","keshiki","Pemandangan"],
+        ["走","ソウ","はし-る","Berlari",7,"競走","kyousou","Lomba lari"],
+        ["頭","トウ / ズ","あたま","Kepala",16,"頭痛","zutsuu","Sakit kepala"],
+        ["顔","ガン","かお","Wajah",18,"笑顔","egao","Wajah tersenyum"],
+        ["声","セイ / ショウ","こえ","Suara (Vokal)",7,"音声","onsei","Audio"],
+        ["森","シン","もり","Hutan lebat",12,"森林","shinrin","Hutan"],
+        ["林","リン","はやし","Hutan kecil",8,"林業","ringyou","Kehutanan"],
+        ["茶","チャ / サ","-","Teh",9,"お茶","ocha","Teh"],
+        ["肉","ニク","-","Daging",6,"牛肉","gyuuniku","Daging sapi"],
+        ["鳥","チョウ","とり","Burung",11,"白鳥","hakuchou","Angsa"],
+        ["魚","ギョ","さかな / うお","Ikan",11,"金魚","kingyo","Ikan mas"],
+        ["犬","ケン","いぬ","Anjing",4,"子犬","koinu","Anak anjing"],
+        ["牛","ギュウ","うし","Sapi",4,"牛乳","gyuunyuu","Susu sapi"],
+        ["馬","バ","うま","Kuda",10,"馬車","basha","Kereta kuda"],
+        ["旅","リョ","たび","Perjalanan",10,"旅行","ryokou","Wisata"],
+        ["飯","ハン","めし","Nasi / Makanan",12,"ご飯","gohan","Nasi"],
+        ["曜","ヨウ","-","Hari dalam seminggu",18,"日曜日","nichiyoubi","Hari Minggu"],
+        ["貸","タイ","か-す","Meminjamkan",12,"貸し出し","kashidashi","Peminjaman"],
+        ["借","シャク","か-りる","Meminjam",10,"借金","shakkin","Utang"],
+        ["習","シュウ","なら-う","Belajar / Berlatih",11,"練習","renshuu","Latihan"],
+        ["洋","ヨウ","-","Barat / Samudra",9,"洋服","youfuku","Pakaian Barat"],
+        ["服","フク","-","Pakaian",8,"制服","seifuku","Seragam"],
+        ["堂","ドウ","-","Aula / Ruang",11,"食堂","shokudou","Kantin"],
+        ["漢","カン","-","Tiongkok / Han",13,"漢字","kanji","Kanji"]
+      ],
+
+      n3: [
+        ["政","セイ / ショウ","まつりごと","Politik / Pemerintahan",9,"政治","seiji","Politik"],
+        ["議","ギ","-","Musyawarah / Rapat",20,"会議","kaigi","Rapat"],
+        ["民","ミン","たみ","Rakyat",5,"国民","kokumin","Warga negara"],
+        ["連","レン","つら-なる / つ-れる","Menghubungkan",10,"連絡","renraku","Kontak / Kabar"],
+        ["対","タイ / ツイ","-","Lawan / Terhadap",7,"反対","hantai","Berlawanan"],
+        ["部","ブ","-","Bagian / Departemen",11,"全部","zenbu","Semuanya"],
+        ["合","ゴウ / ガッ","あ-う","Cocok / Bergabung",6,"都合","tsugou","Keadaan / Waktu luang"],
+        ["市","シ","いち","Kota / Pasar",5,"市民","shimin","Warga kota"],
+        ["内","ナイ / ダイ","うち","Dalam",4,"案内","annai","Panduan"],
+        ["相","ソウ / ショウ","あい","Saling / Fase",9,"相談","soudan","Konsultasi"],
+        ["定","テイ / ジョウ","さだ-める","Menetapkan",8,"予定","yotei","Rencana"],
+        ["回","カイ / エ","まわ-る","Memutar / Kali",6,"今回","konkai","Kali ini"],
+        ["選","セン","えら-ぶ","Memilih",15,"選手","senshu","Atlet"],
+        ["米","ベイ / マイ","こめ","Beras / Amerika",6,"米国","Beikoku","Amerika Serikat"],
+        ["実","ジツ","み / みの-る","Kenyataan / Buah",8,"事実","jijitsu","Fakta"],
+        ["関","カン","せき / かか-わる","Hubungan / Gerbang",14,"関係","kankei","Hubungan"],
+        ["決","ケツ","き-める","Memutuskan",7,"決定","kettei","Keputusan"],
+        ["全","ゼン","まった-く / すべ-て","Seluruh",6,"安全","anzen","Aman"],
+        ["表","ヒョウ","おもて / あらわ-す","Permukaan / Tabel",8,"表現","hyougen","Ekspresi"],
+        ["戦","セン","いくさ / たたか-う","Perang / Bertarung",13,"戦争","sensou","Peperangan"],
+        ["経","ケイ / キョウ","へ-る","Melewati / Ekonomi",11,"経済","keizai","Ekonomi"],
+        ["最","サイ","もっと-も","Paling",12,"最近","saikin","Terbaru"],
+        ["現","ゲン","あらわ-れる","Muncul / Saat ini",11,"現在","genzai","Saat ini"],
+        ["調","チョウ","しら-べる","Memeriksa / Nada",15,"調査","chousa","Survei"],
+        ["化","カ / ケ","ば-ける","Berubah",4,"変化","henka","Perubahan"],
+        ["当","トウ","あ-たる","Tepat / Kena",6,"本当","hontou","Benar"],
+        ["約","ヤク","-","Janji / Sekitar",9,"約束","yakusoku","Janji"],
+        ["首","シュ","くび","Leher / Kepala",9,"首相","shushou","Perdana Menteri"],
+        ["法","ホウ / ハッ","-","Hukum / Metode",8,"方法","houhou","Metode"],
+        ["性","セイ / ショウ","-","Sifat / Jenis kelamin",8,"性格","seikaku","Kepribadian"],
+        ["的","テキ","まと","Sasaran / Sifat (-ik)",8,"目的","mokuteki","Tujuan"],
+        ["要","ヨウ","い-る / かなめ","Perlu / Penting",9,"必要","hitsuyou","Diperlukan"],
+        ["制","セイ","-","Sistem / Kontrol",8,"制度","seido","Sistem"],
+        ["治","ジ / チ","なお-す / おさ-める","Menyembuhkan / Memerintah",8,"治療","chiryou","Pengobatan"],
+        ["務","ム","つと-める","Tugas",11,"事務所","jimusho","Kantor"],
+        ["成","セイ / ジョウ","な-る","Menjadi / Berhasil",6,"成功","seikou","Sukses"],
+        ["期","キ / ゴ","-","Periode / Harapan",12,"期待","kitai","Harapan"],
+        ["取","シュ","と-る","Mengambil",8,"取得","shutoku","Perolehan"],
+        ["都","ト / ツ","みやこ","Metropolis",11,"都市","toshi","Kota besar"],
+        ["和","ワ / オ","やわ-らぐ","Damai / Jepang",8,"平和","heiwa","Perdamaian"],
+        ["機","キ","はた","Mesin / Kesempatan",16,"機会","kikai","Kesempatan"],
+        ["平","ヘイ / ビョウ","たい-ら / ひら","Datar / Damai",5,"平均","heikin","Rata-rata"],
+        ["加","カ","くわ-える","Menambah",5,"参加","sanka","Partisipasi"],
+        ["受","ジュ","う-ける","Menerima",8,"受験","juken","Mengikuti ujian"],
+        ["続","ゾク","つづ-く","Berlanjut",13,"連続","renzoku","Beruntun"],
+        ["進","シン","すす-む","Maju",11,"進学","shingaku","Melanjutkan sekolah"],
+        ["数","スウ / ス","かず / かぞ-える","Angka / Menghitung",13,"数学","suugaku","Matematika"],
+        ["記","キ","しる-す","Mencatat",10,"記事","kiji","Artikel"],
+        ["初","ショ","はじ-め / はつ","Pertama / Awal",7,"最初","saisho","Pertama kali"],
+        ["指","シ","ゆび / さ-す","Jari / Menunjuk",9,"指定","shitei","Penunjukan"],
+        ["権","ケン / ゴン","-","Hak / Kekuasaan",15,"権利","kenri","Hak"],
+        ["支","シ","ささ-える","Mendukung / Cabang",4,"支店","shiten","Kantor cabang"],
+        ["産","サン","う-む","Melahirkan / Produksi",11,"産業","sangyou","Industri"],
+        ["点","テン","-","Titik / Poin",9,"点数","tensuu","Nilai / Skor"],
+        ["報","ホウ","むく-いる","Laporan / Balasan",12,"情報","jouhou","Informasi"],
+        ["済","サイ","す-む","Selesai / Ekonomi",11,"返済","hensai","Pelunasan"],
+        ["活","カツ","-","Hidup / Aktif",9,"生活","seikatsu","Kehidupan"],
+        ["原","ゲン","はら","Asal / Padang",10,"原因","gen'in","Penyebab"],
+        ["共","キョウ","とも","Bersama",6,"共通","kyoutsuu","Umum / Bersama"],
+        ["得","トク","え-る","Memperoleh",11,"得意","tokui","Mahir / Bangga"],
+        ["解","カイ / ゲ","と-く / わ-かる","Memecahkan / Paham",13,"理解","rikai","Pemahaman"],
+        ["交","コウ","まじ-わる / か-わす","Bertukar / Bergaul",6,"交換","koukan","Pertukaran"],
+        ["資","シ","-","Sumber daya / Modal",13,"資料","shiryou","Dokumen / Materi"],
+        ["予","ヨ","あらかじ-め","Sebelumnya",4,"天気予報","tenkiyohou","Prakiraan cuaca"],
+        ["向","コウ","む-く / む-かう","Menghadap",6,"方向","houkou","Arah"],
+        ["際","サイ","きわ","Tepi / Kesempatan",14,"国際","kokusai","Internasional"],
+        ["勝","ショウ","か-つ","Menang",12,"優勝","yuushou","Juara"],
+        ["面","メン","おも / つら","Wajah / Permukaan",9,"面倒","mendou","Merepotkan"],
+        ["告","コク","つ-げる","Memberitahu",7,"広告","koukoku","Iklan"],
+        ["反","ハン / ホン","そ-る","Melawan / Balik",4,"反応","hannou","Reaksi"],
+        ["判","ハン / バン","-","Menilai / Cap",7,"判断","handan","Penilaian"],
+        ["認","ニン","みと-める","Mengakui",14,"確認","kakunin","Konfirmasi"],
+        ["参","サン","まい-る","Ikut serta / Berkunjung",8,"参考","sankou","Referensi"],
+        ["利","リ","き-く","Keuntungan / Tajam",7,"利用","riyou","Penggunaan"],
+        ["組","ソ","く-む / くみ","Kelompok / Menyusun",11,"番組","bangumi","Acara TV"],
+        ["信","シン","-","Percaya / Sinyal",9,"信用","shin'you","Kepercayaan"],
+        ["在","ザイ","あ-る","Berada / Eksis",6,"存在","sonzai","Keberadaan"],
+        ["件","ケン","-","Kasus / Perkara",6,"事件","jiken","Insiden"],
+        ["側","ソク","がわ","Sisi",11,"右側","migigawa","Sisi kanan"],
+        ["任","ニン","まか-せる","Menyerahkan tugas",6,"責任","sekinin","Tanggung jawab"],
+        ["引","イン","ひ-く","Menarik",4,"割引","waribiki","Diskon"],
+        ["求","キュウ","もと-める","Meminta / Mencari",7,"要求","youkyuu","Tuntutan"],
+        ["所","ショ","ところ","Tempat",8,"近所","kinjo","Lingkungan tetangga"],
+        ["次","ジ / シ","つぎ / つ-ぐ","Berikutnya",6,"次回","jikai","Kali berikutnya"],
+        ["昨","サク","-","Kemarin / Lalu",9,"昨日","kinou / sakujitsu","Kemarin"],
+        ["論","ロン","-","Argumen / Teori",15,"議論","giron","Diskusi"],
+        ["官","カン","-","Pejabat / Pemerintah",8,"警察官","keisatsukan","Polisi"],
+        ["増","ゾウ","ふ-える / ま-す","Bertambah",14,"増加","zouka","Peningkatan"],
+        ["係","ケイ","かか-る / かかり","Petugas / Terkait",9,"関係","kankei","Kaitan"],
+        ["感","カン","-","Perasaan / Kesan",13,"感謝","kansha","Terima kasih"],
+        ["情","ジョウ / セイ","なさ-け","Emosi / Situasi",11,"感情","kanjou","Emosi"],
+        ["投","トウ","な-げる","Melempar",7,"投票","touhyou","Pemungutan suara"],
+        ["示","ジ / シ","しめ-す","Menunjukkan",5,"指示","shiji","Instruksi"],
+        ["変","ヘン","か-わる","Berubah / Aneh",9,"大変","taihen","Berat / Sangat"],
+        ["打","ダ","う-つ","Memukul",5,"打合せ","uchiawase","Rapat koordinasi"],
+        ["直","チョク / ジキ","なお-す / ただ-ちに","Lurus / Memperbaiki",8,"直接","chokusetsu","Langsung"],
+        ["両","リョウ","-","Kedua-duanya",6,"両親","ryoushin","Kedua orang tua"],
+        ["式","シキ","-","Upacara / Rumus",6,"卒業式","sotsugyoushiki","Wisuda"],
+        ["確","カク","たし-か","Pasti / Yakin",15,"正確","seikaku","Akurat"],
+        ["果","カ","は-たす","Buah / Hasil",8,"結果","kekka","Hasil"],
+        ["容","ヨウ","-","Isi / Bentuk",10,"内容","naiyou","Isi / Konten"],
+        ["必","ヒツ","かなら-ず","Pasti / Wajib",5,"必死","hisshi","Mati-matian"],
+        ["演","エン","-","Pertunjukan",14,"演技","engi","Akting"],
+        ["歳","サイ / セイ","-","Usia / Tahun",13,"二十歳","hatachi","20 tahun"],
+        ["争","ソウ","あらそ-う","Bersaing / Bertengkar",6,"競争","kyousou","Persaingan"],
+        ["談","ダン","-","Berbincang",15,"冗談","joudan","Lelucon"],
+        ["能","ノウ","-","Kemampuan",10,"能力","nouryoku","Kemampuan"],
+        ["位","イ","くらい","Peringkat / Posisi",7,"順位","jun'i","Peringkat"],
+        ["置","チ","お-く","Meletakkan",13,"位置","ichi","Posisi"],
+        ["流","リュウ / ル","なが-れる","Mengalir / Aliran",10,"流行","ryuukou","Tren"],
+        ["格","カク / コウ","-","Status / Peringkat",10,"合格","goukaku","Lulus ujian"],
+        ["疑","ギ","うたが-う","Meragukan",14,"疑問","gimon","Keraguan"],
+        ["過","カ","す-ぎる","Melewati / Masa lalu",12,"過去","kako","Masa lalu"],
+        ["局","キョク","-","Biro / Kantor",7,"郵便局","yuubinkyoku","Kantor pos"],
+        ["放","ホウ","はな-す","Melepaskan",8,"放送","housou","Penyiaran"],
+        ["常","ジョウ","つね","Selalu / Biasa",11,"日常","nichijou","Sehari-hari"],
+        ["状","ジョウ","-","Kondisi / Surat",7,"状態","joutai","Kondisi"],
+        ["球","キュウ","たま","Bola",11,"地球","chikyuu","Bumi"],
+        ["職","ショク","-","Pekerjaan / Jabatan",18,"就職","shuushoku","Mendapat pekerjaan"],
+        ["与","ヨ","あた-える","Memberikan",3,"給与","kyuuyo","Gaji"],
+        ["供","キョウ / ク","そな-える / とも","Menawarkan / Bersama",8,"提供","teikyou","Penyediaan"],
+        ["役","ヤク / エキ","-","Peran / Tugas",7,"市役所","shiyakusho","Balai kota"],
+        ["構","コウ","かま-える","Struktur / Peduli",14,"構造","kouzou","Struktur"],
+        ["割","カツ","わ-る / わり","Membagi / Rasio",12,"割合","wariai","Persentase"],
+        ["身","シン","み","Tubuh / Diri",7,"出身","shusshin","Asal daerah"],
+        ["費","ヒ","つい-やす","Biaya",12,"費用","hiyou","Biaya"],
+        ["付","フ","つ-ける","Menempelkan",5,"受付","uketsuke","Resepsionis"],
+        ["由","ユ / ユウ","よし","Alasan / Asal",5,"自由","jiyuu","Kebebasan"],
+        ["説","セツ / ゼイ","と-く","Menjelaskan / Teori",14,"小説","shousetsu","Novel"],
+        ["難","ナン","むずか-しい","Sulit",18,"困難","konnan","Kesulitan"],
+        ["優","ユウ","やさ-しい / すぐ-れる","Lembut / Unggul",17,"優秀","yuushuu","Unggul"],
+        ["夫","フ / フウ","おっと","Suami",4,"夫婦","fuufu","Suami istri"],
+        ["収","シュウ","おさ-める","Mengumpulkan",4,"収入","shuunyuu","Pendapatan"],
+        ["断","ダン","ことわ-る / た-つ","Menolak / Memutus",11,"判断","handan","Keputusan"],
+        ["石","セキ / シャク","いし","Batu",5,"石油","sekiyu","Minyak bumi"],
+        ["違","イ","ちが-う","Berbeda",13,"間違い","machigai","Kesalahan"],
+        ["消","ショウ","き-える / け-す","Menghapus / Padam",10,"消防車","shoubousha","Mobil pemadam"],
+        ["神","シン / ジン","かみ","Dewa / Tuhan",9,"神社","jinja","Kuil Shinto"],
+        ["番","バン","-","Nomor / Giliran",12,"番号","bangou","Nomor"],
+        ["規","キ","-","Aturan / Standar",11,"規則","kisoku","Peraturan"],
+        ["術","ジュツ","-","Seni / Teknik",11,"技術","gijutsu","Teknologi"],
+        ["備","ビ","そな-える","Mempersiapkan",12,"準備","junbi","Persiapan"],
+        ["宅","タク","-","Rumah / Kediaman",6,"自宅","jitaku","Rumah sendiri"],
+        ["害","ガイ","-","Bahaya / Kerusakan",10,"公害","kougai","Polusi"],
+        ["配","ハイ","くば-る","Membagikan",10,"心配","shinpai","Khawatir"],
+        ["警","ケイ","-","Memperingatkan / Polisi",19,"警察","keisatsu","Polisi"],
+        ["育","イク","そだ-つ","Mendidik / Tumbuh",8,"教育","kyouiku","Pendidikan"],
+        ["席","セキ","-","Kursi / Tempat duduk",10,"出席","shusseki","Hadir"],
+        ["訪","ホウ","おとず-れる / たず-ねる","Mengunjungi",11,"訪問","houmon","Kunjungan"],
+        ["乗","ジョウ","の-る","Naik kendaraan",9,"乗車","jousha","Naik kereta/mobil"],
+        ["残","ザン","のこ-る","Tersisa",10,"残念","zannen","Sayang sekali"],
+        ["想","ソウ / ソ","-","Konsep / Pikiran",13,"想像","souzou","Imajinasi"],
+        ["声","セイ","こえ","Suara",7,"大声","oogoe","Suara keras"],
+        ["念","ネン","-","Perasaan / Perhatian",8,"記念","kinen","Peringatan / Kenangan"],
+        ["助","ジョ","たす-ける","Membantu",7,"救助","kyuujo","Penyelamatan"],
+        ["労","ロウ","-","Tenaga kerja",7,"労働","roudou","Kerja / Buruh"],
+        ["例","レイ","たと-える","Contoh",8,"例えば","tatoeba","Misalnya"]
+      ],
+
+      n2: [
+        ["党","トウ","-","Partai / Kelompok",10,"政党","seitou","Partai politik"],
+        ["協","キョウ","-","Kerja sama",8,"協力","kyouryoku","Kerja sama"],
+        ["総","ソウ","-","Total / Umum",14,"総合","sougou","Komprehensif"],
+        ["区","ク","-","Distrik / Wilayah",4,"区別","kubetsu","Perbedaan"],
+        ["領","リョウ","-","Wilayah / Menguasai",14,"大統領","daitouryou","Presiden"],
+        ["県","ケン","-","Prefektur",9,"県庁","kenchou","Kantor prefektur"],
+        ["設","セツ","もう-ける","Mendirikan",11,"建設","kensetsu","Konstruksi"],
+        ["改","カイ","あらた-める","Mereformasi / Mengubah",7,"改善","kaizen","Perbaikan"],
+        ["府","フ","-","Prefektur kota / Pusat",8,"政府","seifu","Pemerintah"],
+        ["査","サ","-","Memeriksa",9,"検査","kensa","Inspeksi"],
+        ["委","イ","ゆだ-ねる","Mempercayakan / Komite",8,"委員","iin","Anggota komite"],
+        ["軍","グン","-","Militer / Tentara",9,"軍隊","guntai","Pasukan militer"],
+        ["団","ダン / トン","-","Kelompok / Organisasi",6,"団体","dantai","Organisasi"],
+        ["各","カク","おのおの","Masing-masing",6,"各国","kakkoku","Berbagai negara"],
+        ["島","トウ","しま","Pulau",10,"半島","hantou","Semenanjung"],
+        ["革","カク","かわ","Kulit / Reformasi",9,"改革","kaikaku","Reformasi"],
+        ["村","ソン","むら","Desa",7,"農村","nouson","Desa pertanian"],
+        ["勢","セイ","いきお-い","Kekuatan / Momentum",13,"姿勢","shisei","Postur / Sikap"],
+        ["減","ゲン","へ-る","Berkurang",12,"減少","genshou","Pengurangan"],
+        ["再","サイ / サ","ふたた-び","Lagi / Ulang",6,"再開","saikai","Pembukaan kembali"],
+        ["税","ゼイ","-","Pajak",12,"税金","zeikin","Pajak"],
+        ["営","エイ","いとな-む","Mengelola bisnis",12,"営業","eigyou","Operasional bisnis"],
+        ["比","ヒ","くら-べる","Membandingkan",4,"比較","hikaku","Perbandingan"],
+        ["防","ボウ","ふせ-ぐ","Mencegah",7,"防止","boushi","Pencegahan"],
+        ["補","ホ","おぎな-う","Melengkapi",12,"候補","kouho","Kandidat"],
+        ["境","キョウ / ケイ","さかい","Perbatasan",14,"環境","kankyou","Lingkungan"],
+        ["導","ドウ","みちび-く","Membimbing",15,"指導","shidou","Bimbingan"],
+        ["副","フク","-","Wakil / Sampingan",11,"副社長","fukushachou","Wakil direktur"],
+        ["算","サン","-","Menghitung",14,"計算","keisan","Perhitungan"],
+        ["輸","ユ","-","Mengangkut / Ekspor",16,"輸出","yushutsu","Ekspor"],
+        ["述","ジュツ","の-べる","Menyatakan",8,"記述","kijutsu","Deskripsi"],
+        ["線","セン","-","Garis / Jalur",15,"新幹線","shinkansen","Kereta peluru"],
+        ["農","ノウ","-","Pertanian",13,"農業","nougyou","Pertanian"],
+        ["州","シュウ","す","Negara bagian / Provinsi",6,"九州","Kyuushuu","Pulau Kyushu"],
+        ["武","ブ / ム","-","Militer / Ksatria",8,"武器","buki","Senjata"],
+        ["象","ショウ / ゾウ","-","Gajah / Fenomena",12,"現象","genshou","Fenomena"],
+        ["域","イキ","-","Area / Zona",11,"地域","chiiki","Wilayah"],
+        ["額","ガク","ひたい","Jumlah uang / Dahi",18,"金額","kingaku","Nominal uang"],
+        ["欧","オウ","-","Eropa",8,"欧州","Oushuu","Benua Eropa"],
+        ["担","タン","かつ-ぐ / にな-う","Memikul / Menanggung",8,"担当","tantou","Penanggung jawab"],
+        ["準","ジュン","-","Standar / Semi",13,"基準","kijun","Standar"],
+        ["賞","ショウ","-","Hadiah / Penghargaan",15,"受賞","jushou","Menerima penghargaan"],
+        ["辺","ヘン","あたり / べ","Sekitar / Sisi",5,"周辺","shuuhen","Sekitar"],
+        ["造","ゾウ","つく-る","Menciptakan / Membangun",10,"製造","seizou","Manufaktur"],
+        ["被","ヒ","こうむ-る","Menderita / Terkena",10,"被害","higai","Kerusakan / Korban"],
+        ["技","ギ","わざ","Keahlian / Teknik",7,"技術","gijutsu","Teknologi"],
+        ["低","テイ","ひく-い","Rendah",7,"低下","teika","Penurunan"],
+        ["復","フク","-","Memulihkan / Kembali",12,"回復","kaifuku","Pemulihan"],
+        ["移","イ","うつ-る","Berpindah",11,"移動","idou","Perpindahan"],
+        ["個","コ","-","Individu / Buah (satuan)",10,"個人","kojin","Individu"],
+        ["門","モン","かど","Gerbang",8,"専門","senmon","Spesialisasi"],
+        ["課","カ","-","Pelajaran / Divisi",15,"課題","kadai","Tugas / Isu"],
+        ["脳","ノウ","-","Otak",11,"頭脳","zunou","Otak / Kecerdasan"],
+        ["極","キョク / ゴク","きわ-める","Ekstrem / Kutub",12,"積極的","sekkyokuteki","Proaktif"],
+        ["含","ガン","ふく-む","Mengandung",7,"含む","fukumu","Mencakup"],
+        ["蔵","ゾウ","くら","Gudang / Menyimpan",15,"冷蔵庫","reizouko","Kulkas"],
+        ["量","リョウ","はか-る","Kuantitas / Jumlah",12,"大量","tairyou","Jumlah besar"],
+        ["型","ケイ","かた","Tipe / Cetakan",9,"血液型","ketsuekigata","Golongan darah"],
+        ["況","キョウ","-","Situasi",8,"状況","joukyou","Situasi"],
+        ["針","シン","はり","Jarum",10,"方針","houshin","Kebijakan"],
+        ["専","セン","もっぱ-ら","Khusus / Eksklusif",9,"専攻","senkou","Jurusan kuliah"],
+        ["谷","コク","たに","Lembah",7,"渓谷","keikoku","Ngarai"],
+        ["史","シ","-","Sejarah",5,"歴史","rekishi","Sejarah"],
+        ["階","カイ","-","Lantai / Tingkat",12,"段階","dankai","Tahapan"],
+        ["管","カン","くだ","Pipa / Mengelola",14,"管理","kanri","Manajemen"],
+        ["兵","ヘイ / ヒョウ","-","Prajurit",7,"兵士","heishi","Tentara"],
+        ["接","セツ","つ-ぐ","Menyentuh / Menghubungkan",11,"直接","chokusetsu","Langsung"],
+        ["細","サイ","ほそ-い / こま-かい","Halus / Rinci",11,"詳細","shousai","Detail"],
+        ["効","コウ","き-く","Efek / Manjur",8,"効果","kouka","Efek"],
+        ["丸","ガン","まる / まる-い","Bulat",3,"丸い","marui","Bundar"],
+        ["湾","ワン","-","Teluk",12,"台湾","Taiwan","Taiwan"],
+        ["録","ロク","-","Merekam / Mencatat",16,"記録","kiroku","Catatan / Rekor"],
+        ["省","セイ / ショウ","かえり-みる / はぶ-く","Kementerian / Menghemat",9,"反省","hansei","Introspeksi"],
+        ["旧","キュウ","-","Lama / Mantan",5,"復旧","fukkyuu","Restorasi"],
+        ["橋","キョウ","はし","Jembatan",16,"鉄橋","tekkyou","Jembatan besi"],
+        ["岸","ガン","きし","Pantai / Tepi",8,"海岸","kaigan","Pesisir pantai"],
+        ["周","シュウ","まわ-り","Keliling",8,"周囲","shuui","Sekeliling"],
+        ["材","ザイ","-","Bahan / Kayu",7,"材料","zairyou","Bahan baku"],
+        ["戸","コ","と","Pintu / Rumah tangga",4,"戸籍","koseki","Kartu keluarga"],
+        ["央","オウ","-","Tengah",5,"中央","chuuou","Pusat / Tengah"],
+        ["券","ケン","-","Tiket / Kupon",8,"入場券","nyuujouken","Tiket masuk"],
+        ["編","ヘン","あ-む","Menyunting / Merajut",15,"編集","henshuu","Penyuntingan"],
+        ["捜","ソウ","さが-す","Mencari",10,"捜査","sousa","Investigasi"],
+        ["竹","チク","たけ","Bambu",6,"竹林","chikurin","Hutan bambu"],
+        ["超","チョウ","こ-える","Melampaui / Super",12,"超過","chouka","Kelebihan"],
+        ["並","ヘイ","なら-ぶ","Berbaris / Biasa",8,"平均","heikin","Rata-rata"],
+        ["療","リョウ","-","Terapi / Pengobatan",17,"医療","iryou","Pelayanan medis"],
+        ["採","サイ","と-る","Memetik / Mengadopsi",11,"採用","saiyou","Perekrutan"],
+        ["森","シン","もり","Hutan",12,"青森","Aomori","Prefektur Aomori"],
+        ["競","キョウ / ケイ","きそ-う","Bersaing",20,"競技","kyougi","Pertandingan"],
+        ["介","カイ","-","Perantara / Merawat",4,"紹介","shoukai","Perkenalan"],
+        ["根","コン","ね","Akar",10,"根拠","konkyo","Dasar bukti"],
+        ["販","ハン","-","Menjual",11,"販売","hanbai","Penjualan"],
+        ["歴","レキ","-","Riwayat / Sejarah",14,"履歴書","rirekisho","Daftar riwayat hidup (CV)"],
+        ["将","ショウ","-","Jenderal / Masa depan",10,"将来","shourai","Masa depan"],
+        ["幅","フク","はば","Lebar",12,"大幅","oohaba","Skala besar"],
+        ["般","ハン","-","Umum",10,"一般","ippan","Umum"],
+        ["貿","ボウ","-","Perdagangan",12,"貿易","boueki","Perdagangan luar negeri"],
+        ["講","コウ","-","Kuliah / Ceramah",17,"講義","kougi","Kuliah"],
+        ["林","リン","はやし","Hutan",8,"森林","shinrin","Hutan"],
+        ["装","ソウ / ショウ","よそお-う","Berpakaian / Perlengkapan",12,"服装","fukusou","Busana"],
+        ["諸","ショ","もろ","Berbagai",15,"諸国","shokoku","Berbagai negara"],
+        ["劇","ゲキ","-","Drama / Teater",15,"劇場","gekijou","Teater"],
+        ["河","カ","かわ","Sungai besar",8,"運河","unga","Kanal"],
+        ["航","コウ","-","Navigasi / Penerbangan",10,"航空","koukuu","Penerbangan"],
+        ["鉄","テツ","-","Besi",13,"鉄道","tetsudou","Kereta api"],
+        ["児","ジ / ニ","-","Anak",7,"児童","jidou","Anak-anak"],
+        ["禁","キン","-","Larangan",13,"禁止","kinshi","Dilarang"],
+        ["印","イン","しるし","Cap / Tanda",6,"印象","inshou","Kesan"],
+        ["逆","ギャク","さか / さか-らう","Terbalik / Melawan",9,"逆転","gyakuten","Pembalikan keadaan"],
+        ["換","カン","か-える","Menukar",12,"換気","kanki","Ventilasi"],
+        ["久","キュウ / ク","ひさ-しい","Lama (waktu)",3,"永久","eikyuu","Abadi"],
+        ["短","タン","みじか-い","Pendek",12,"短期","tanki","Jangka pendek"],
+        ["油","ユ","あぶら","Minyak",8,"醤油","shouyu","Kecap asin"],
+        ["暴","ボウ / バク","あば-れる","Kekerasan / Mengamuk",15,"暴力","bouryoku","Kekerasan"],
+        ["輪","リン","わ","Roda / Cincin",15,"指輪","yubiwa","Cincin"],
+        ["占","セン","し-める / うらな-う","Menempati / Meramal",5,"占領","senryou","Pendudukan"],
+        ["植","ショク","う-える","Menanam",12,"植物","shokubutsu","Tumbuhan"],
+        ["清","セイ / ショウ","きよ-い","Murni / Bersih",11,"清潔","seiketsu","Kebersihan"],
+        ["倍","バイ","-","Dua kali lipat",10,"倍増","baizou","Berlipat ganda"],
+        ["均","キン","-","Rata / Seimbang",7,"均一","kin'itsu","Seragam / Rata"],
+        ["億","オク","-","Ratusan juta",15,"一億円","ichiokuen","100 Juta Yen"],
+        ["圧","アツ","-","Tekanan",5,"圧力","atsuryoku","Tekanan"],
+        ["芸","ゲイ","-","Seni",7,"芸術","geijutsu","Seni rupa"],
+        ["署","ショ","-","Kantor pemerintah / Tanda tangan",13,"署名","shomei","Tanda tangan"],
+        ["伸","シン","の-びる","Memanjang / Tumbuh",7,"身長","shinchou","Tinggi badan"],
+        ["停","テイ","-","Berhenti",11,"停電","teiden","Mati lampu"],
+        ["爆","バク","-","Meledak",19,"爆発","bakuhatsu","Ledakan"],
+        ["陸","リク","-","Daratan",11,"大陸","tairiku","Benua"],
+        ["玉","ギョク","たま","Bola / Permata",5,"玉ねぎ","tamanegi","Bawang bombai"],
+        ["波","ハ","なみ","Gelombang",8,"津波","tsunami","Tsunami"],
+        ["帯","タイ","お-びる / おび","Sabuk / Zona",10,"携帯","keitai","Ponsel"],
+        ["延","エン","の-びる","Memperpanjang",8,"延期","enki","Penundaan"],
+        ["羽","ウ","は / はね","Bulu / Sayap",6,"羽毛","umou","Bulu unggas"],
+        ["固","コ","かた-い","Keras / Padat",8,"固定","kotei","Tetap / Permanen"],
+        ["則","ソク","-","Aturan",9,"法則","housoku","Hukum alam / Rumus"],
+        ["乱","ラン","みだ-れる","Kacau",7,"混乱","konran","Kekacauan"],
+        ["普","フ","-","Umum / Biasa",12,"普通","futsuu","Biasa"],
+        ["測","ソク","はか-る","Mengukur",12,"予測","yosoku","Prediksi"],
+        ["豊","ホウ","ゆた-か","Melimpah / Kaya",13,"豊富","houfu","Melimpah"],
+        ["厚","コウ","あつ-い","Tebal",9,"濃厚","noukou","Kental / Pekat"],
+        ["齢","レイ","-","Usia",17,"年齢","nenrei","Usia"],
+        ["囲","イ","かこ-む","Mengelilingi",7,"雰囲気","fun'iki","Suasana"],
+        ["卒","ソツ","-","Lulus",8,"卒業","sotsugyou","Kelulusan"],
+        ["略","リャク","-","Singkatan / Strategi",11,"省略","shouryaku","Penyingkatan"],
+        ["承","ショウ","うけたまわ-る","Menyetujui / Menerima",8,"承認","shounin","Persetujuan"],
+        ["順","ジュン","-","Urutan",12,"順番","junban","Giliran"],
+        ["岩","ガン","いわ","Batu karang",8,"岩石","ganseki","Batuan"],
+        ["練","レン","ね-る","Berlatih",14,"訓練","kunren","Pelatihan"],
+        ["軽","ケイ","かる-い","Ringan",12,"気軽","kigaru","Santai / Ringan hati"]
+      ],
+
+      n1: [
+        ["氏","シ","うじ","Marga / Tuan",4,"氏名","shimei","Nama lengkap"],
+        ["統","トウ","す-べる","Menyatukan / Memerintah",12,"統一","touitsu","Unifikasi"],
+        ["保","ホ","たも-つ","Menjaga / Melindungi",9,"保存","hozon","Penyimpanan"],
+        ["第","ダイ","-","Urutan ke-",11,"第一","daiichi","Pertama"],
+        ["結","ケツ","むす-ぶ","Mengikat / Menyimpulkan",12,"結論","ketsuron","Kesimpulan"],
+        ["派","ハ","-","Faksi / Mengirim",9,"派遣","haken","Pengiriman tenaga"],
+        ["案","アン","-","Rencana / Ide",10,"提案","teian","Usulan / Proposal"],
+        ["策","サク","-","Kebijakan / Strategi",12,"対策","taisaku","Langkah penanggulangan"],
+        ["基","キ","もと","Dasar / Fondasi",11,"基本","kihon","Dasar"],
+        ["価","カ","あたい","Nilai / Harga",8,"価値","kachi","Nilai"],
+        ["提","テイ","さ-げる","Mengajukan / Membawa",12,"提出","teishutsu","Penyerahan"],
+        ["挙","キョ","あ-げる","Mengangkat / Mencalonkan",10,"選挙","senkyo","Pemilihan umum"],
+        ["応","オウ","こた-える","Merespons",7,"対応","taiou","Penanganan"],
+        ["企","キ","くわだ-てる","Merencanakan / Perusahaan",6,"企業","kigyou","Perusahaan"],
+        ["検","ケン","-","Memeriksa",12,"検討","kentou","Pertimbangan"],
+        ["藤","トウ","ふじ","Bunga Wisteria",18,"佐藤","Satou","Marga Satou"],
+        ["沢","タク","さわ","Rawa / Melimpah",7,"贅沢","zeitaku","Mewah"],
+        ["裁","サイ","た-つ / さば-く","Mengadili / Memotong",12,"裁判","saiban","Pengadilan"],
+        ["証","ショウ","あかし","Bukti / Sertifikat",12,"証拠","shouko","Barang bukti"],
+        ["援","エン","-","Membantu / Mendukung",12,"応援","ouen","Dukungan / Sorakan"],
+        ["施","シ / セ","ほどこ-す","Melaksanakan / Memberi",9,"施設","shisetsu","Fasilitas"],
+        ["井","セイ / ショウ","い","Sumur",4,"天井","tenjou","Langit-langit"],
+        ["護","ゴ","まも-る","Melindungi",20,"保護","hogo","Perlindungan"],
+        ["展","テン","-","Membentangkan / Pameran",10,"発展","hatten","Perkembangan"],
+        ["態","タイ","-","Kondisi / Sikap",14,"態度","taido","Sikap"],
+        ["鮮","セン","あざ-やか","Segar / Jelas",17,"新鮮","shinsen","Segar"],
+        ["視","シ","-","Melihat / Visi",11,"無視","mushi","Mengabaikan"],
+        ["条","ジョウ","-","Pasal / Syarat",7,"条件","jouken","Syarat"],
+        ["幹","カン","みき","Batang pohon / Inti",13,"新幹線","shinkansen","Kereta Shinkansen"],
+        ["独","ドク","ひと-り","Sendiri / Jerman",9,"独立","dokuritsu","Kemerdekaan"],
+        ["宮","キュウ / グウ","みや","Istana / Kuil",10,"宮殿","kyuuden","Istana"],
+        ["率","リツ / ソツ","ひき-いる","Rasio / Memimpin",11,"確率","kakuritsu","Probabilitas"],
+        ["衛","エイ","-","Pertahanan / Sanitasi",16,"衛生","eisei","Kebersihan / Higienis"],
+        ["張","チョウ","は-る","Membentangkan / Tegang",11,"緊張","kinchou","Gugup / Tegang"],
+        ["監","カン","-","Mengawasi",15,"監督","kantoku","Sutradara / Pelatih"],
+        ["環","カン","-","Cincin / Lingkungan",17,"循環","junkan","Sirkulasi"],
+        ["審","シン","-","Memeriksa / Mengadili",15,"審査","shinsa","Penilaian / Seleksi"],
+        ["義","ギ","-","Keadilan / Makna",13,"義務","gimu","Kewajiban"],
+        ["訴","ソ","うった-える","Menggugat / Mengadu",12,"訴訟","soshou","Gugatan hukum"],
+        ["株","シュ","かぶ","Saham / Tunggul",10,"株式会社","kabushikigaisha","Perseroan Terbatas (PT)"],
+        ["姿","シ","すがた","Sosok / Penampilan",9,"姿勢","shisei","Sikap tubuh"],
+        ["閣","カク","-","Kabinet / Menara",14,"内閣","naikaku","Kabinet pemerintahan"],
+        ["衆","シュウ / シュ","-","Massa / Banyak orang",12,"大衆","taishuu","Masyarakat umum"],
+        ["評","ヒョウ","-","Mengevaluasi",12,"評価","hyouka","Evaluasi"],
+        ["影","エイ","かげ","Bayangan",15,"影響","eikyou","Pengaruh"],
+        ["松","ショウ","まつ","Pohon Pinus",8,"松竹梅","shouchikubai","Pinus, Bambu, Plum"],
+        ["撃","ゲキ","う-つ","Menyerang / Menembak",15,"攻撃","kougeki","Serangan"],
+        ["佐","サ","-","Membantu",7,"補佐","hosa","Asisten"],
+        ["核","カク","-","Inti / Nuklir",10,"核兵器","kakuheiki","Senjata nuklir"],
+        ["整","セイ","ととの-える","Merapikan / Mengatur",16,"整理","seiri","Pengaturan / Penyortiran"],
+        ["融","ユウ","-","Melebur / Keuangan",16,"金融","kin'yuu","Keuangan"],
+        ["製","セイ","-","Memproduksi",14,"製品","seihin","Produk manufaktur"],
+        ["票","ヒョウ","-","Suara (Pemilu) / Tiket",11,"投票","touhyou","Pemungutan suara"],
+        ["渉","ショウ","わた-る","Negosiasi / Menyeberang",11,"交渉","koushou","Negosiasi"],
+        ["響","キョウ","ひび-く","Bergema / Dampak",20,"影響","eikyou","Dampak"],
+        ["推","スイ","お-す","Mendorong / Merekomendasikan",11,"推薦","suisen","Rekomendasi"],
+        ["請","セイ / シン","こ-う / う-ける","Meminta / Kontrak",15,"請求","seikyuu","Tagihan / Klaim"],
+        ["器","キ","うつわ","Wadah / Alat",15,"楽器","gakki","Alat musik"],
+        ["士","シ","-","Samurai / Ahli",3,"弁護士","bengoshi","Pengacara"],
+        ["討","トウ","う-つ","Membahas / Menyerang",10,"検討","kentou","Pengkajian"],
+        ["攻","コウ","せ-める","Menyerang",7,"専攻","senkou","Spesialisasi studi"],
+        ["崎","キ","さき","Tanjung",11,"長崎","Nagasaki","Kota Nagasaki"],
+        ["督","トク","-","Mengawasi",13,"監督","kantoku","Pengawas / Sutradara"],
+        ["授","ジュ","さず-ける","Memberikan / Mengajar",11,"教授","kyouju","Profesor"],
+        ["催","サイ","もよお-す","Menyelenggarakan",13,"開催","kaisai","Penyelenggaraan"],
+        ["及","キュウ","およ-ぶ","Mencapai",3,"普及","fukyuu","Penyebaran luas"],
+        ["憲","ケン","-","Konstitusi",16,"憲法","kenpou","Undang-Undang Dasar"],
+        ["離","リ","はな-れる","Berpisah / Jauh",19,"離婚","rikon","Perceraian"],
+        ["激","ゲキ","はげ-しい","Dahsyat / Intens",16,"感激","kangeki","Terharu mendalam"],
+        ["摘","テキ","つ-む","Memetik / Menunjukkan",14,"指摘","shiteki","Penunjukan / Kritik"],
+        ["系","ケイ","-","Sistem / Garis keturunan",7,"体系","taikei","Sistem terstruktur"],
+        ["批","ヒ","-","Mengkritik",7,"批判","hihan","Kritik"],
+        ["郎","ロウ","-","Pemuda / Putra",9,"新郎","shinrou","Mempelai pria"],
+        ["健","ケン","すこ-やか","Sehat",11,"健康","kenkou","Kesehatan"],
+        ["盟","メイ","-","Aliansi / Sumpah",13,"同盟","doumei","Aliansi"],
+        ["従","ジュウ","したが-う","Mengikuti / Patuh",10,"従業員","juugyouin","Karyawan"],
+        ["修","シュウ","おさ-める","Memperbaiki / Belajar",10,"修理","shuuri","Perbaikan"],
+        ["隊","タイ","-","Pasukan / Regu",12,"部隊","butai","Unit pasukan"],
+        ["織","ショク / シキ","お-る","Menenun / Organisasi",18,"組織","soshiki","Organisasi"],
+        ["拡","カク","ひろ-がる","Memperluas",8,"拡大","kakudai","Ekspansi"],
+        ["故","コ","ゆえ","Alasan / Almarhum",9,"事故","jiko","Kecelakaan"],
+        ["振","シン","ふ-る","Mengayun / Mentransfer",10,"振込","furikomi","Transfer bank"],
+        ["弁","ベン","-","Katup / Berbicara",5,"弁当","bentou","Bekal makan"],
+        ["就","シュウ","つ-く","Memulai pekerjaan",12,"就任","shuunin","Pelantikan jabatan"],
+        ["異","イ","こと","Berbeda / Aneh",11,"異常","ijou","Abnormal"],
+        ["献","ケン / コン","-","Menyumbangkan",13,"貢献","kouken","Kontribusi"],
+        ["厳","ゲン / ゴン","きび-しい","Ketat / Tegas",17,"厳重","genjuu","Sangat ketat"],
+        ["維","イ","-","Mempertahankan / Serat",14,"維持","iji","Pemeliharaan"],
+        ["浜","ヒン","はま","Pantai",10,"横浜","Yokohama","Kota Yokohama"],
+        ["遺","イ / ユイ","-","Meninggalkan warisan",15,"遺跡","iseki","Situs bersejarah"],
+        ["塁","ルイ","-","Benteng / Base",12,"本塁打","honruida","Home run"],
+        ["邦","ホウ","-","Negara / Jepang",7,"連邦","renpou","Federasi"],
+        ["素","ソ / ス","もと","Unsur / Polos",10,"要素","youso","Elemen / Faktor"],
+        ["遣","ケン","つか-う","Mengutus / Menggunakan",13,"派遣","haken","Pengutusan"],
+        ["抗","コウ","-","Melawan / Menentang",7,"抵抗","teikou","Perlawanan"],
+        ["模","モ / ボ","-","Meniru / Pola",14,"規模","kibo","Skala"],
+        ["雄","ユウ","お / おす","Jantan / Gagah",12,"英雄","eiyuu","Pahlawan"],
+        ["益","エキ / ヤク","-","Manfaat / Laba",10,"利益","rieki","Keuntungan"],
+        ["緊","キン","-","Tegang / Mendesak",15,"緊急","kinkyuu","Darurat"],
+        ["標","ヒョウ","-","Tanda / Target",15,"目標","mokuhyou","Target / Tujuan"],
+        ["宣","セン","のたま-う","Mengumumkan",9,"宣伝","senden","Promosi / Iklan"],
+        ["昭","ショウ","-","Terang / Era Showa",9,"昭和","Shouwa","Era Showa"],
+        ["廃","ハイ","すた-れる","Menghapuskan / Usang",12,"廃止","haishi","Penghapusan"],
+        ["伊","イ","-","Italia / Itu",6,"伊藤","Itou","Marga Itou"],
+        ["江","コウ","え","Teluk kecil / Sungai",6,"江戸","Edo","Zaman Edo"],
+        ["僚","リョウ","-","Rekan kerja",14,"同僚","douryou","Rekan sejawat"],
+        ["吉","キチ / キツ","よし","Keberuntungan",6,"大吉","daikichi","Sangat beruntung"],
+        ["盛","セイ / ジョウ","も-る / さか-ん","Makmur / Menyajikan",11,"旺盛","ousei","Penuh semangat"],
+        ["皇","コウ / オウ","-","Kaisar",9,"天皇","tennou","Kaisar Jepang"],
+        ["臨","リン","のぞ-む","Menghadiri / Menghadap",18,"臨時","rinji","Sementara / Khusus"],
+        ["踏","トウ","ふ-む","Menginjak",15,"踏切","fumikiri","Perlintasan kereta"],
+        ["壊","カイ","こわ-す","Merusak / Hancur",16,"破壊","hakai","Penghancuran"],
+        ["債","サイ","-","Utang / Obligasi",13,"国債","kokusai","Obligasi negara"],
+        ["興","コウ / キョウ","おこ-す","Membangkitkan / Minat",16,"興味","kyoumi","Minat"],
+        ["源","ゲン","みなもと","Sumber",13,"資源","shigen","Sumber daya"],
+        ["儀","ギ","-","Upacara / Tata krama",15,"儀式","gishiki","Ritual / Upacara"],
+        ["創","ソウ","つく-る","Menciptakan",12,"創造","souzou","Kreativitas"],
+        ["障","ショウ","さわ-る","Hambatan / Mengganggu",14,"障害","shougai","Rintangan / Disabilitas"],
+        ["継","ケイ","つ-ぐ","Mewarisi / Melanjutkan",13,"継続","keizoku","Kelanjutan"],
+        ["筋","キン","すじ","Otot / Alur",12,"筋肉","kinniku","Otot"],
+        ["闘","トウ","たたか-う","Berjuang / Bertarung",18,"戦闘","sentou","Pertempuran"],
+        ["葬","ソウ","ほうむ-る","Pemakaman",12,"葬式","soushiki","Upacara pemakaman"],
+        ["避","ヒ","さ-ける","Menghindari",16,"避難","hinan","Evakuasi"],
+        ["司","シ","-","Memimpin / Pejabat",5,"上司","joushi","Atasan"],
+        ["康","コウ","-","Damai / Sehat",11,"健康","kenkou","Kesehatan"],
+        ["善","ゼン","よ-い","Kebaikan / Bajik",12,"改善","kaizen","Perbaikan"],
+        ["逮","タイ","-","Menangkap",11,"逮捕","taiho","Penangkapan"],
+        ["迫","ハク","せま-る","Mendesak / Mendekat",8,"迫力","hakuryoku","Daya tekan / Intensitas"],
+        ["惑","ワク","まど-う","Bingung / Tersesat",12,"迷惑","meiwaku","Gangguan / Merepotkan"],
+        ["崩","ホウ","くず-れる","Runtuh",11,"崩壊","houkai","Keruntuhan"],
+        ["紀","キ","-","Era / Kronik",9,"世紀","seiki","Abad"],
+        ["聴","チョウ","き-く","Mendengarkan seksama",17,"聴講","choukou","Menyimak kuliah"],
+        ["脱","ダツ","ぬ-ぐ","Melepas / Meloloskan diri",11,"脱出","dasshutsu","Melarikan diri"],
+        ["級","キュウ","-","Tingkat / Kelas",9,"高級","koukyuu","Kelas atas / Mewah"],
+        ["博","ハク / バク","-","Luas ilmu / Pameran",12,"博物館","hakubutsukan","Museum"],
+        ["締","テイ","し-める","Mengencangkan / Menutup",15,"締切","shimekiri","Tenggat waktu"],
+        ["救","キュウ","すく-う","Menyelamatkan",11,"救急車","kyuukyuusha","Ambulans"],
+        ["執","シツ / シュウ","と-る","Melaksanakan / Keras kepala",11,"執筆","shippitsu","Penulisan naskah"],
+        ["房","ボウ","ふさ","Ruangan / Rumbai",8,"冷房","reibou","Pendingin ruangan (AC)"],
+        ["撤","テツ","-","Menarik mundur",15,"撤去","tekkyo","Pembongkaran"],
+        ["削","サク","けず-る","Meraut / Memangkas",9,"削減","sakugen","Pemangkasan"],
+        ["密","ミツ","-","Rahasia / Padat",11,"秘密","himitsu","Rahasia"],
+        ["措","ソ","-","Menempatkan / Tindakan",11,"措置","sochi","Tindakan penanganan"],
+        ["志","シ","こころざ-す","Tekad / Cita-cita",7,"意志","ishi","Tekad"],
+        ["載","サイ","の-せる","Memuat / Menerbitkan",13,"記載","kisai","Pencantuman"],
+        ["陣","ジン","-","Formasi / Kubu",10,"陣営","jin'ei","Kubu / Blok"],
+        ["我","ガ","われ","Saya / Ego",7,"我慢","gaman","Kesabaran"],
+        ["為","イ","ため","Demi / Perbuatan",9,"行為","koui","Perbuatan / Tindakan"],
+        ["抑","ヨク","おさ-える","Menekan / Menahan",7,"抑制","yokusei","Pengendalian"],
+        ["幕","マク / バク","-","Tirai / Babak",13,"開幕","kaimaku","Pembukaan tirai"],
+        ["染","セン","そ-める","Mewarnai / Menular",9,"汚染","osen","Pencemaran"]
+      ]
+    };
+
+    // Normalisasi seluruh data ke format objek seragam
+    const JAPANESE_DATA = {
+      hiragana: KANA_DATA.hiragana.map(([char, romaji, strokes, example, exRead, exMean]) => ({
+        char,
+        romaji,
+        strokes,
+        tip: `Tulis huruf Hiragana "${char}" (${romaji}) dalam ${strokes} goresan mengikuti arah dari kiri ke kanan dan atas ke bawah.`,
+        example,
+        exRead,
+        exMean
+      })),
+      katakana: KANA_DATA.katakana.map(([char, romaji, strokes, example, exRead, exMean]) => ({
+        char,
+        romaji,
+        strokes,
+        tip: `Tulis huruf Katakana "${char}" (${romaji}) dalam ${strokes} goresan dengan sudut yang tegas dan proporsional.`,
+        example,
+        exRead,
+        exMean
+      }))
+    };
+
+    ['n5', 'n4', 'n3', 'n2', 'n1'].forEach(level => {
+      JAPANESE_DATA[level] = RAW_KANJI[level].map(([char, onyomi, kunyomi, meaning, strokes, example, exRead, exMean]) => ({
+        char,
+        onyomi,
+        kunyomi,
+        meaning,
+        strokes,
+        romaji: meaning,
+        tip: `Kanji JLPT ${level.toUpperCase()} (${strokes} goresan). Perhatikan keseimbangan proporsi radikal kiri-kanan dan atas-bawah.`,
+        example,
+        exRead,
+        exMean
+      }));
+    });
+
+    const DECK_LABELS = {
+      hiragana: 'Hiragana',
+      katakana: 'Katakana',
+      n5: 'JLPT N5',
+      n4: 'JLPT N4',
+      n3: 'JLPT N3',
+      n2: 'JLPT N2',
+      n1: 'JLPT N1'
+    };
+
+    const STORAGE_KEY = 'kakunihon_complete_v2';
+
+    // State Aplikasi
+    const state = {
+      deck: 'hiragana',
+      index: 0,
+      showGuide: true,
+      quizMode: false,
+      peeking: false,
+      modalStatusFilter: 'all',
+      brushColor: '#0f172a',
+      brushSize: 9,
+      strokes: [],
+      currentStroke: null,
+      isDrawing: false,
+      mastered: {
+        hiragana: [],
+        katakana: [],
+        n5: [],
+        n4: [],
+        n3: [],
+        n2: [],
+        n1: []
+      }
+    };
+
+    // Referensi DOM
+    const canvas = document.getElementById('drawCanvas');
+    const ctx = canvas.getContext('2d');
+    const canvasWrapper = document.getElementById('canvasWrapper');
+    const watermarkChar = document.getElementById('watermarkChar');
+    const animationOverlay = document.getElementById('animationOverlay');
+
+    // Muat & Simpan Progres LocalStorage
+    function loadProgress() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          Object.keys(state.mastered).forEach(k => {
+            if (Array.isArray(parsed[k])) state.mastered[k] = parsed[k];
+          });
+        }
+      } catch (e) {
+        console.warn('Gagal memuat progres:', e);
+      }
+    }
+
+    function saveProgress() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.mastered));
+      } catch (e) {
+        console.warn('Gagal menyimpan progres:', e);
+      }
+    }
+
+    // Toast Notifikasi
+    let toastTimer = null;
+    function showToast(msg) {
+      const box = document.getElementById('toastBox');
+      document.getElementById('toastMessage').textContent = msg;
+      box.classList.remove('opacity-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => box.classList.add('opacity-0'), 2200);
+    }
+
+    // Text-to-Speech Bahasa Jepang (ja-JP)
+    function speakJapanese(text) {
+      if (!('speechSynthesis' in window)) {
+        showToast('Browser tidak mendukung audio otomatis.');
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = 'ja-JP';
+      utterance.rate = 0.88;
+      const voices = window.speechSynthesis.getVoices();
+      const jpVoice = voices.find(v => v.lang.includes('ja') || v.lang.includes('JP'));
+      if (jpVoice) utterance.voice = jpVoice;
+      window.speechSynthesis.speak(utterance);
+    }
+
+    // Resize Kanvas Responsif
+    function resizeCanvas() {
+      const rect = canvasWrapper.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.scale(dpr, dpr);
+
+      const fontSize = Math.round(rect.width * 0.66);
+      watermarkChar.style.fontSize = `${fontSize}px`;
+      animationOverlay.style.fontSize = `${fontSize}px`;
+
+      redrawCanvas();
+    }
+
+    function redrawCanvas() {
+      const rect = canvasWrapper.getBoundingClientRect();
+      ctx.clearRect(0, 0, rect.width, rect.height);
+      for (const stroke of state.strokes) {
+        drawSingleStroke(stroke);
+      }
+    }
+
+    function drawSingleStroke(stroke) {
+      if (!stroke || stroke.points.length === 0) return;
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = stroke.color;
+      ctx.fillStyle = stroke.color;
+      ctx.lineWidth = stroke.size;
+
+      if (stroke.points.length === 1) {
+        const p = stroke.points[0];
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, stroke.size / 2, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(stroke.points[0].x, stroke.points[0].y);
+        for (let i = 1; i < stroke.points.length; i++) {
+          const prev = stroke.points[i - 1];
+          const curr = stroke.points[i];
+          ctx.quadraticCurveTo(prev.x, prev.y, (prev.x + curr.x) / 2, (prev.y + curr.y) / 2);
+        }
+        const last = stroke.points[stroke.points.length - 1];
+        ctx.lineTo(last.x, last.y);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function getPointerPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = (e.touches && e.touches.length > 0) ? e.touches[0].clientX : e.clientX;
+      const clientY = (e.touches && e.touches.length > 0) ? e.touches[0].clientY : e.clientY;
+      return { x: clientX - rect.left, y: clientY - rect.top };
+    }
+
+    function startDrawing(e) {
+      if (e.type === 'touchstart') e.preventDefault();
+      state.isDrawing = true;
+      const pos = getPointerPos(e);
+      state.currentStroke = { color: state.brushColor, size: state.brushSize, points: [pos] };
+      drawSingleStroke(state.currentStroke);
+    }
+
+    function moveDrawing(e) {
+      if (!state.isDrawing || !state.currentStroke) return;
+      if (e.type === 'touchmove') e.preventDefault();
+      const pos = getPointerPos(e);
+      state.currentStroke.points.push(pos);
+      const pts = state.currentStroke.points;
+      if (pts.length >= 2) {
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = state.currentStroke.color;
+        ctx.lineWidth = state.currentStroke.size;
+        ctx.beginPath();
+        ctx.moveTo(pts[pts.length - 2].x, pts[pts.length - 2].y);
+        ctx.lineTo(pts[pts.length - 1].x, pts[pts.length - 1].y);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    function endDrawing() {
+      if (!state.isDrawing) return;
+      state.isDrawing = false;
+      if (state.currentStroke && state.currentStroke.points.length > 0) {
+        state.strokes.push(state.currentStroke);
+        redrawCanvas();
+      }
+      state.currentStroke = null;
+    }
+
+    function clearCanvas() {
+      state.strokes = [];
+      state.currentStroke = null;
+      redrawCanvas();
+    }
+
+    function undoStroke() {
+      if (state.strokes.length === 0) return;
+      state.strokes.pop();
+      redrawCanvas();
+    }
+
+    // Ekspor tulisan di kanvas menjadi file PNG lengkap dengan kotak grid
+    function saveCanvasAsPng() {
+      if (state.strokes.length === 0) {
+        showToast('Kanvas masih kosong. Silakan tulis huruf dulu!');
+        return;
+      }
+
+      const item = JAPANESE_DATA[state.deck][state.index];
+      const exportSize = 600;
+      const exportCanvas = document.createElement('canvas');
+      exportCanvas.width = exportSize;
+      exportCanvas.height = exportSize;
+      const eCtx = exportCanvas.getContext('2d');
+
+      // Latar belakang putih bersih
+      eCtx.fillStyle = '#ffffff';
+      eCtx.fillRect(0, 0, exportSize, exportSize);
+
+      // Garis bantu Genkouyoushi
+      eCtx.strokeStyle = 'rgba(225, 29, 72, 0.25)';
+      eCtx.lineWidth = 2;
+      eCtx.setLineDash([8, 6]);
+      eCtx.beginPath();
+      eCtx.moveTo(exportSize / 2, 0);
+      eCtx.lineTo(exportSize / 2, exportSize);
+      eCtx.moveTo(0, exportSize / 2);
+      eCtx.lineTo(exportSize, exportSize / 2);
+      eCtx.stroke();
+
+      eCtx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
+      eCtx.beginPath();
+      eCtx.moveTo(0, 0);
+      eCtx.lineTo(exportSize, exportSize);
+      eCtx.moveTo(exportSize, 0);
+      eCtx.lineTo(0, exportSize);
+      eCtx.stroke();
+      eCtx.setLineDash([]);
+
+      // Gambar ulang goresan pengguna dengan skala presisi
+      const rect = canvasWrapper.getBoundingClientRect();
+      const scaleFactor = exportSize / rect.width;
+
+      for (const stroke of state.strokes) {
+        if (!stroke || stroke.points.length === 0) continue;
+        eCtx.save();
+        eCtx.lineCap = 'round';
+        eCtx.lineJoin = 'round';
+        eCtx.strokeStyle = stroke.color;
+        eCtx.fillStyle = stroke.color;
+        eCtx.lineWidth = stroke.size * scaleFactor;
+
+        if (stroke.points.length === 1) {
+          const p = stroke.points[0];
+          eCtx.beginPath();
+          eCtx.arc(p.x * scaleFactor, p.y * scaleFactor, (stroke.size * scaleFactor) / 2, 0, Math.PI * 2);
+          eCtx.fill();
+        } else {
+          eCtx.beginPath();
+          eCtx.moveTo(stroke.points[0].x * scaleFactor, stroke.points[0].y * scaleFactor);
+          for (let i = 1; i < stroke.points.length; i++) {
+            const prev = stroke.points[i - 1];
+            const curr = stroke.points[i];
+            eCtx.quadraticCurveTo(
+              prev.x * scaleFactor,
+              prev.y * scaleFactor,
+              ((prev.x + curr.x) / 2) * scaleFactor,
+              ((prev.y + curr.y) / 2) * scaleFactor
+            );
+          }
+          const last = stroke.points[stroke.points.length - 1];
+          eCtx.lineTo(last.x * scaleFactor, last.y * scaleFactor);
+          eCtx.stroke();
+        }
+        eCtx.restore();
+      }
+
+      <!-- Label kecil di pojok kanan bawah -->
+      eCtx.fillStyle = '#94a3b8';
+      eCtx.font = '600 18px Inter, sans-serif';
+      eCtx.textAlign = 'right';
+      eCtx.fillText(`DFNihon • ${DECK_LABELS[state.deck]} (${item.char})`, exportSize - 20, exportSize - 18);
+
+      const link = document.createElement('a');
+      link.download = `DFNihon-${item.char}.png`;
+      link.href = exportCanvas.toDataURL('image/png');
+      link.click();
+      showToast(`Gambar "${item.char}" berhasil disimpan ke PNG!`);
+    }
+
+    function playStrokeSimulation() {
+      const currentItem = JAPANESE_DATA[state.deck][state.index];
+      animationOverlay.textContent = currentItem.char;
+      animationOverlay.classList.remove('hidden', 'animate-stroke-reveal');
+      void animationOverlay.offsetWidth;
+      animationOverlay.classList.add('animate-stroke-reveal');
+
+      setTimeout(() => {
+        animationOverlay.classList.add('hidden');
+        animationOverlay.classList.remove('animate-stroke-reveal');
+      }, 1500);
+    }
+
+    // Render Tampilan Utama
+    function renderApp() {
+      const list = JAPANESE_DATA[state.deck];
+      const item = list[state.index];
+      const isKanjiDeck = !['hiragana', 'katakana'].includes(state.deck);
+
+      // Update Tab Level Aktif
+      document.querySelectorAll('.deck-tab').forEach(btn => {
+        const active = btn.dataset.deck === state.deck;
+        btn.className = active
+          ? 'deck-tab shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-white text-sakura-600 shadow-2xs'
+          : 'deck-tab shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900';
+      });
+
+      document.getElementById('activeDeckLabel').textContent = DECK_LABELS[state.deck];
+      document.getElementById('cardBadge').textContent = `${DECK_LABELS[state.deck]} • #${state.index + 1} dari ${list.length}`;
+      document.getElementById('headerCounter').textContent = `${state.index + 1}/${list.length}`;
+
+      // Karakter & Mode Kuis
+      const mainCharEl = document.getElementById('mainCharDisplay');
+      const quizHintEl = document.getElementById('quizHiddenHint');
+      const peekBtn = document.getElementById('peekAnswerBtn');
+      mainCharEl.textContent = item.char;
+      watermarkChar.textContent = item.char;
+
+      if (state.quizMode && !state.peeking) {
+        mainCharEl.classList.add('hidden');
+        quizHintEl.classList.remove('hidden');
+        peekBtn.classList.remove('hidden');
+        document.getElementById('quizModeLabel').textContent = 'Mode Kuis: On';
+        document.getElementById('quizModeBtn').classList.add('bg-amber-50', 'border-amber-300', 'text-amber-800');
+      } else {
+        mainCharEl.classList.remove('hidden');
+        quizHintEl.classList.add('hidden');
+        peekBtn.classList.toggle('hidden', !state.quizMode);
+        document.getElementById('quizModeLabel').textContent = state.quizMode ? 'Mode Kuis: On' : 'Mode Kuis: Off';
+        if (!state.quizMode) {
+          document.getElementById('quizModeBtn').classList.remove('bg-amber-50', 'border-amber-300', 'text-amber-800');
+        }
+      }
+
+      // Contekan Jiplak di Kanvas
+      const guideBtn = document.getElementById('toggleGuideBtn');
+      const guideLabel = document.getElementById('guideBtnLabel');
+      if (state.showGuide && (!state.quizMode || state.peeking)) {
+        watermarkChar.classList.remove('opacity-0');
+        guideLabel.textContent = 'Contekan Jiplak: On';
+        guideBtn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sakura-50 text-sakura-700 border border-sakura-200 text-xs font-semibold transition';
+      } else {
+        watermarkChar.classList.add('opacity-0');
+        guideLabel.textContent = (state.quizMode && !state.peeking) ? 'Contekan: Tersembunyi' : 'Contekan Jiplak: Off';
+        guideBtn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 text-slate-600 border border-slate-200 text-xs font-semibold transition';
+      }
+
+      // Detail Bacaan, Arti & Goresan
+      document.getElementById('romajiDisplay').textContent = isKanjiDeck ? item.meaning : item.romaji;
+      document.getElementById('strokeCountBadge').textContent = `${item.strokes} goresan`;
+      document.getElementById('strokeTipDisplay').textContent = item.tip;
+
+      const kanjiBox = document.getElementById('kanjiReadingsBox');
+      const meaningBox = document.getElementById('meaningBox');
+      if (isKanjiDeck) {
+        kanjiBox.classList.remove('hidden');
+        meaningBox.classList.remove('hidden');
+        document.getElementById('onyomiDisplay').textContent = item.onyomi;
+        document.getElementById('kunyomiDisplay').textContent = item.kunyomi;
+        document.getElementById('meaningDisplay').textContent = item.meaning;
+      } else {
+        kanjiBox.classList.add('hidden');
+        meaningBox.classList.add('hidden');
+      }
+
+      // Contoh Kosakata
+      document.getElementById('exampleWordDisplay').textContent = item.example;
+      document.getElementById('exampleReadingDisplay').textContent = `(${item.exRead})`;
+      document.getElementById('exampleMeaningDisplay').textContent = item.exMean;
+
+      // Status Lancar
+      const isMastered = state.mastered[state.deck].includes(item.char);
+      const masteredBtn = document.getElementById('toggleMasteredBtn');
+      const masteredIcon = document.getElementById('masteredIcon');
+      const masteredText = document.getElementById('masteredBtnText');
+
+      if (isMastered) {
+        masteredBtn.className = 'w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 border-2 border-emerald-600 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-xs transition';
+        masteredIcon.className = 'w-5 h-5 text-white';
+        masteredText.textContent = 'Sudah Lancar ✓';
+      } else {
+        masteredBtn.className = 'w-full py-3 px-4 rounded-xl border-2 border-slate-200 hover:border-emerald-500 text-slate-700 font-semibold text-sm flex items-center justify-center gap-2 transition';
+        masteredIcon.className = 'w-5 h-5 text-slate-400';
+        masteredText.textContent = 'Tandai Sudah Lancar';
+      }
+
+      // Progress Bar
+      const masteredCount = state.mastered[state.deck].length;
+      const totalCount = list.length;
+      const percent = Math.round((masteredCount / totalCount) * 100);
+      document.getElementById('progressText').textContent = `${masteredCount} / ${totalCount}`;
+      document.getElementById('progressPercent').textContent = `${percent}%`;
+      document.getElementById('progressBar').style.width = `${percent}%`;
+    }
+
+    function goToIndex(newIndex) {
+      const list = JAPANESE_DATA[state.deck];
+      state.index = (newIndex + list.length) % list.length;
+      state.peeking = false;
+      clearCanvas();
+      renderApp();
+    }
+
+    // Modal Daftar Semua Karakter per Level + Filter Status
+    function renderCharacterGrid(filterQuery = '') {
+      const list = JAPANESE_DATA[state.deck];
+      const isKanjiDeck = !['hiragana', 'katakana'].includes(state.deck);
+      document.getElementById('modalDeckTitle').textContent = `Daftar ${DECK_LABELS[state.deck]} (${list.length} karakter)`;
+      const container = document.getElementById('characterGridContainer');
+      container.innerHTML = '';
+
+      // Update tampilan tombol filter status
+      document.querySelectorAll('.status-filter-btn').forEach(btn => {
+        const active = btn.dataset.status === state.modalStatusFilter;
+        btn.className = active
+          ? 'status-filter-btn px-3 py-1 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-2xs transition'
+          : 'status-filter-btn px-3 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+      });
+
+      const q = filterQuery.trim().toLowerCase();
+      let renderedCount = 0;
+
+      list.forEach((item, idx) => {
+        const isMastered = state.mastered[state.deck].includes(item.char);
+
+        if (state.modalStatusFilter === 'mastered' && !isMastered) return;
+        if (state.modalStatusFilter === 'unmastered' && isMastered) return;
+
+        if (q) {
+          const match =
+            item.char.includes(q) ||
+            (item.romaji && item.romaji.toLowerCase().includes(q)) ||
+            (item.meaning && item.meaning.toLowerCase().includes(q)) ||
+            (item.onyomi && item.onyomi.toLowerCase().includes(q)) ||
+            (item.kunyomi && item.kunyomi.toLowerCase().includes(q));
+          if (!match) return;
+        }
+
+        renderedCount++;
+        const isCurrent = idx === state.index;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `relative p-2 rounded-xl border text-center flex flex-col items-center justify-center transition ${
+          isCurrent
+            ? 'border-sakura-600 bg-sakura-50 ring-2 ring-sakura-200'
+            : isMastered
+              ? 'border-emerald-200 bg-emerald-50/80 hover:bg-emerald-100/80'
+              : 'border-slate-200 hover:border-slate-300 hover:bg-slate-50'
+        }`;
+
+        const subText = isKanjiDeck ? item.meaning.split('/')[0].trim() : item.romaji;
+        btn.innerHTML = `
+          ${isMastered ? '<span class="absolute top-1 right-1.5 text-[10px] font-bold text-emerald-600">✓</span>' : ''}
+          <span class="font-jp text-2xl text-slate-900 leading-tight">${item.char}</span>
+          <span class="text-[10px] font-medium text-slate-500 mt-1 truncate max-w-full">${subText}</span>
+        `;
+
+        btn.addEventListener('click', () => {
+          goToIndex(idx);
+          document.getElementById('gridModal').classList.add('hidden');
+        });
+
+        container.appendChild(btn);
+      });
+
+      if (renderedCount === 0) {
+        container.innerHTML = `<p class="col-span-full text-center text-xs sm:text-sm text-slate-500 py-8">Tidak ada karakter yang sesuai dengan filter saat ini.</p>`;
+      }
+    }
+
+    // Pencarian Lintas Semua Level (Hiragana - N1)
+    function openGlobalSearch(query) {
+      const q = query.trim().toLowerCase();
+      if (!q) return;
+
+      const results = [];
+      Object.keys(JAPANESE_DATA).forEach(deckKey => {
+        JAPANESE_DATA[deckKey].forEach((item, idx) => {
+          const match =
+            item.char.includes(q) ||
+            (item.romaji && item.romaji.toLowerCase().includes(q)) ||
+            (item.meaning && item.meaning.toLowerCase().includes(q)) ||
+            (item.onyomi && item.onyomi.toLowerCase().includes(q)) ||
+            (item.kunyomi && item.kunyomi.toLowerCase().includes(q)) ||
+            (item.example && item.example.toLowerCase().includes(q)) ||
+            (item.exRead && item.exRead.toLowerCase().includes(q));
+          if (match) {
+            results.push({ deckKey, idx, item });
+          }
+        });
+      });
+
+      const container = document.getElementById('globalSearchResults');
+      document.getElementById('globalSearchTitle').textContent = `Hasil Pencarian "${query}" (${results.length} ditemukan)`;
+      container.innerHTML = '';
+
+      if (results.length === 0) {
+        container.innerHTML = `<p class="col-span-full text-center text-xs sm:text-sm text-slate-500 py-8">Tidak ditemukan karakter yang cocok dengan "${query}".</p>`;
+      } else {
+        results.slice(0, 80).forEach(({ deckKey, idx, item }) => {
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.className = 'flex items-center gap-3 p-3 rounded-xl border border-slate-200 hover:border-sakura-400 hover:bg-sakura-50/40 text-left transition';
+          card.innerHTML = `
+            <div class="w-11 h-11 rounded-xl bg-slate-100 flex items-center justify-center font-jp text-2xl font-bold text-slate-900 shrink-0">${item.char}</div>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-slate-800 truncate">${item.meaning || item.romaji}</span>
+                <span class="px-2 py-0.5 rounded-md bg-slate-200/70 text-slate-700 text-[10px] font-semibold shrink-0">${DECK_LABELS[deckKey]}</span>
+              </div>
+              <p class="text-[11px] text-slate-500 truncate mt-0.5">${item.onyomi ? `${item.onyomi} • ${item.kunyomi}` : `Contoh: ${item.example} (${item.exMean})`}</p>
+            </div>
+          `;
+          card.addEventListener('click', () => {
+            state.deck = deckKey;
+            goToIndex(idx);
+            document.getElementById('globalSearchModal').classList.add('hidden');
+          });
+          container.appendChild(card);
+        });
+      }
+
+      document.getElementById('globalSearchModal').classList.remove('hidden');
+    }
+
+    // Event Listeners
+    function setupEvents() {
+      canvas.addEventListener('mousedown', startDrawing);
+      window.addEventListener('mousemove', moveDrawing);
+      window.addEventListener('mouseup', endDrawing);
+
+      canvas.addEventListener('touchstart', startDrawing, { passive: false });
+      canvas.addEventListener('touchmove', moveDrawing, { passive: false });
+      canvas.addEventListener('touchend', endDrawing);
+      canvas.addEventListener('touchcancel', endDrawing);
+
+      // Tab Level
+      document.querySelectorAll('.deck-tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+          state.deck = tab.dataset.deck;
+          state.index = 0;
+          state.peeking = false;
+          clearCanvas();
+          renderApp();
+        });
+      });
+
+      // Audio
+      document.getElementById('speakCharBtn').addEventListener('click', () => {
+        const item = JAPANESE_DATA[state.deck][state.index];
+        const isKanjiDeck = !['hiragana', 'katakana'].includes(state.deck);
+        speakJapanese(isKanjiDeck ? item.example : item.char);
+      });
+
+      document.getElementById('speakExampleBtn').addEventListener('click', () => {
+        const item = JAPANESE_DATA[state.deck][state.index];
+        speakJapanese(item.example);
+      });
+
+      // Contekan Jiplak
+      document.getElementById('toggleGuideBtn').addEventListener('click', () => {
+        if (state.quizMode && !state.peeking) {
+          showToast('Matikan Mode Kuis atau tekan "Intip" dulu.');
+          return;
+        }
+        state.showGuide = !state.showGuide;
+        renderApp();
+      });
+
+      // Mode Kuis & Intip Jawaban
+      document.getElementById('quizModeBtn').addEventListener('click', () => {
+        state.quizMode = !state.quizMode;
+        state.peeking = false;
+        renderApp();
+      });
+
+      document.getElementById('peekAnswerBtn').addEventListener('click', () => {
+        state.peeking = !state.peeking;
+        document.getElementById('peekAnswerBtn').textContent = state.peeking ? 'Tutup' : 'Intip';
+        renderApp();
+      });
+
+      // Simulasi
+      document.getElementById('animateStrokeBtn').addEventListener('click', playStrokeSimulation);
+
+      // Warna & Ukuran Kuas
+      document.querySelectorAll('.color-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.brushColor = btn.dataset.color;
+          document.querySelectorAll('.color-btn').forEach(b => {
+            b.classList.remove('ring-2', 'ring-offset-2', 'ring-slate-900');
+            b.classList.add('opacity-75');
+          });
+          btn.classList.remove('opacity-75');
+          btn.classList.add('ring-2', 'ring-offset-2', 'ring-slate-900');
+        });
+      });
+
+      document.querySelectorAll('.size-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.brushSize = Number(btn.dataset.size);
+          document.querySelectorAll('.size-btn').forEach(b => {
+            b.className = 'size-btn p-1.5 rounded-lg text-slate-600 hover:bg-white transition';
+          });
+          btn.className = 'size-btn p-1.5 rounded-lg bg-white text-slate-900 shadow-2xs transition';
+        });
+      });
+
+      // Undo, Clear & Simpan PNG
+      document.getElementById('undoBtn').addEventListener('click', undoStroke);
+      document.getElementById('clearBtn').addEventListener('click', clearCanvas);
+      document.getElementById('savePngBtn').addEventListener('click', saveCanvasAsPng);
+
+      // Navigasi
+      document.getElementById('prevBtn').addEventListener('click', () => goToIndex(state.index - 1));
+      document.getElementById('nextBtn').addEventListener('click', () => goToIndex(state.index + 1));
+      document.getElementById('shuffleBtn').addEventListener('click', () => {
+        const len = JAPANESE_DATA[state.deck].length;
+        let rand = Math.floor(Math.random() * len);
+        if (rand === state.index && len > 1) rand = (rand + 1) % len;
+        goToIndex(rand);
+        showToast('Karakter diacak!');
+      });
+
+      // Tandai Sudah Lancar
+      document.getElementById('toggleMasteredBtn').addEventListener('click', () => {
+        const char = JAPANESE_DATA[state.deck][state.index].char;
+        const arr = state.mastered[state.deck];
+        const pos = arr.indexOf(char);
+        if (pos === -1) {
+          arr.push(char);
+          showToast(`"${char}" ditandai sudah lancar!`);
+        } else {
+          arr.splice(pos, 1);
+        }
+        saveProgress();
+        renderApp();
+      });
+
+      // Modal Daftar Level & Filter Status
+      document.getElementById('openGridBtn').addEventListener('click', () => {
+        document.getElementById('modalSearchInput').value = '';
+        state.modalStatusFilter = 'all';
+        renderCharacterGrid('');
+        document.getElementById('gridModal').classList.remove('hidden');
+      });
+      document.querySelectorAll('.status-filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.modalStatusFilter = btn.dataset.status;
+          renderCharacterGrid(document.getElementById('modalSearchInput').value);
+        });
+      });
+      document.getElementById('modalSearchInput').addEventListener('input', (e) => {
+        renderCharacterGrid(e.target.value);
+      });
+      document.getElementById('closeGridModalBtn').addEventListener('click', () => {
+        document.getElementById('gridModal').classList.add('hidden');
+      });
+      document.getElementById('gridModal').addEventListener('click', (e) => {
+        if (e.target.id === 'gridModal') document.getElementById('gridModal').classList.add('hidden');
+      });
+
+      // Pencarian Lintas Level
+      const quickSearch = document.getElementById('quickSearchInput');
+      quickSearch.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && quickSearch.value.trim()) {
+          openGlobalSearch(quickSearch.value);
+        }
+      });
+      document.getElementById('closeGlobalSearchBtn').addEventListener('click', () => {
+        document.getElementById('globalSearchModal').classList.add('hidden');
+      });
+      document.getElementById('globalSearchModal').addEventListener('click', (e) => {
+        if (e.target.id === 'globalSearchModal') document.getElementById('globalSearchModal').classList.add('hidden');
+      });
+
+      // Modal Reset Progres
+      document.getElementById('resetProgressBtn').addEventListener('click', () => {
+        document.getElementById('confirmResetModal').classList.remove('hidden');
+      });
+      document.getElementById('cancelResetBtn').addEventListener('click', () => {
+        document.getElementById('confirmResetModal').classList.add('hidden');
+      });
+      document.getElementById('confirmResetActionBtn').addEventListener('click', () => {
+        state.mastered[state.deck] = [];
+        saveProgress();
+        renderApp();
+        document.getElementById('confirmResetModal').classList.add('hidden');
+        showToast(`Progres ${DECK_LABELS[state.deck]} di-reset.`);
+      });
+
+      // Shortcut Keyboard
+      window.addEventListener('keydown', (e) => {
+        if (document.activeElement && ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+        if (!document.getElementById('gridModal').classList.contains('hidden')) {
+          if (e.key === 'Escape') document.getElementById('gridModal').classList.add('hidden');
+          return;
+        }
+        if (e.key === 'ArrowRight') goToIndex(state.index + 1);
+        if (e.key === 'ArrowLeft') goToIndex(state.index - 1);
+        if (e.key === 'Backspace' || e.key === 'Delete') clearCanvas();
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+          e.preventDefault();
+          undoStroke();
+        }
+      });
+
+      window.addEventListener('resize', resizeCanvas);
+    }
+
+    // Inisialisasi
+    window.addEventListener('DOMContentLoaded', () => {
+      const totalChars = Object.values(JAPANESE_DATA).reduce((sum, arr) => sum + arr.length, 0);
+      document.getElementById('totalCharFooter').textContent = totalChars;
+
+      loadProgress();
+      setupEvents();
+      renderApp();
+      resizeCanvas();
+
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.getVoices();
+      }
+    });
+  </script>
+</body>
+</html>
